@@ -19,32 +19,32 @@ import { PropertyCard } from "@/components/ui/PropertyCard";
 
 const LOOKBOOK_GALLERY = [
   {
-    src: "/media/hero-apartment.jpg",
+    src: "/demo/hero-apartment.jpg",
     title: "Horizon Residences · Golden Hour Facade",
     tag: "Sarjapur Road",
   },
   {
-    src: "/media/sky-pool-lounge.jpg",
+    src: "/demo/sky-pool-lounge.jpg",
     title: "Twilight Rooftop Infinity Pool Deck",
     tag: "Crown Amenity",
   },
   {
-    src: "/media/aurelia-crest-exterior.jpg",
+    src: "/demo/aurelia-crest-exterior.jpg",
     title: "Aurelia Crest · Travertine & Timber Sky Villas",
     tag: "Whitefield East",
   },
   {
-    src: "/media/room-living.jpg",
+    src: "/demo/room-living.jpg",
     title: "Double-Aspect Oak Living Pavilion",
     tag: "Interior Finish",
   },
   {
-    src: "/media/room-balcony.jpg",
+    src: "/demo/room-balcony.jpg",
     title: "Frameless Glass Sunset Sky Terrace",
     tag: "Panoramic Views",
   },
   {
-    src: "/media/plot-ground.jpg",
+    src: "/demo/plot-ground.jpg",
     title: "Tree-Lined 40-ft Plotted Avenues",
     tag: "Freehold Villa Land",
   },
@@ -175,7 +175,7 @@ export function HomeStorefrontClient({
 
             <div className="flex flex-wrap items-center gap-3">
               <a
-                href="/media/aurelia-brochure.pdf"
+                href="/demo/aurelia-brochure.pdf"
                 download="Aurelia-Estates-Brochure.pdf"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#C8923A] hover:bg-[#d9a248] text-slate-950 text-xs font-extrabold transition shadow-lg shadow-[#C8923A]/20"
               >
@@ -199,10 +199,10 @@ export function HomeStorefrontClient({
                 playsInline
                 controls
                 preload="none"
-                poster="/media/hero-apartment.jpg"
+                poster="/demo/hero-apartment.jpg"
                 className="w-full h-full object-cover"
               >
-                <source src="/media/aurelia-showcase.mp4" type="video/mp4" />
+                <source src="/demo/aurelia-showcase.mp4" type="video/mp4" />
               </video>
             </motion.div>
 
@@ -357,7 +357,7 @@ export function HomeStorefrontClient({
                 },
                 {
                   value: settings.statHappyClients,
-                  label: "Homeowners & Global NRI Families",
+                  label: "Verified Legal & RERA Governance",
                 },
               ].map((st, i) => (
                 <motion.div

@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/lib/security";
-import { saveUploadedFile } from "@/lib/storage";
+import { requireAdmin } from "@/lib/auth";
+import { isCloudStorageConfigured, saveUploadedFile } from "@/lib/storage";
 
 export async function POST(req: NextRequest) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!isCloudStorageConfigured()) {
+    return NextResponse.json(
+      {
+        disabled: true,
+        demoMode: true,
+        message:
+          "Disabled in portfolio demo mode. Static media is served from /demo/.",
+      },
+      { status: 200 }
+    );
   }
 
   try {

@@ -1,20 +1,49 @@
 import crypto from "crypto";
-import path from "path";
-import fs from "fs/promises";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 export interface StoredFileResult {
   url: string;
   mimeType: string;
   size: number;
+  demoMode?: boolean;
+  disabled?: boolean;
+  message?: string;
 }
 
-const MIME_MAP: Record<string, { ext: string; maxBytes: number }> = {
-  "image/jpeg": { ext: ".jpg", maxBytes: 5 * 1024 * 1024 },
-  "image/png": { ext: ".png", maxBytes: 5 * 1024 * 1024 },
-  "image/webp": { ext: ".webp", maxBytes: 5 * 1024 * 1024 },
-  "application/pdf": { ext: ".pdf", maxBytes: 10 * 1024 * 1024 },
-  "video/mp4": { ext: ".mp4", maxBytes: 15 * 1024 * 1024 },
-  "video/webm": { ext: ".webm", maxBytes: 15 * 1024 * 1024 },
+const MIME_MAP: Record<
+  string,
+  { ext: string; maxBytes: number; demoFallbackUrl: string }
+> = {
+  "image/jpeg": {
+    ext: ".jpg",
+    maxBytes: 8 * 1024 * 1024,
+    demoFallbackUrl: "/demo/hero-apartment.jpg",
+  },
+  "image/png": {
+    ext: ".png",
+    maxBytes: 8 * 1024 * 1024,
+    demoFallbackUrl: "/demo/hero-apartment.jpg",
+  },
+  "image/webp": {
+    ext: ".webp",
+    maxBytes: 8 * 1024 * 1024,
+    demoFallbackUrl: "/demo/hero-apartment.jpg",
+  },
+  "application/pdf": {
+    ext: ".pdf",
+    maxBytes: 15 * 1024 * 1024,
+    demoFallbackUrl: "/demo/aurelia-brochure.pdf",
+  },
+  "video/mp4": {
+    ext: ".mp4",
+    maxBytes: 50 * 1024 * 1024,
+    demoFallbackUrl: "/demo/aurelia-showcase.mp4",
+  },
+  "video/webm": {
+    ext: ".webm",
+    maxBytes: 50 * 1024 * 1024,
+    demoFallbackUrl: "/demo/aurelia-showcase.mp4",
+  },
 };
 
 function verifyMagicBytes(buf: Buffer, mime: string): boolean {
@@ -54,18 +83,88 @@ function verifyMagicBytes(buf: Buffer, mime: string): boolean {
   return false;
 }
 
+interface S3Config {
+  endpoint: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucketName: string;
+  publicBaseUrl: string;
+}
+
+function getS3Config(): S3Config | null {
+  const endpoint = process.env.S3_ENDPOINT?.trim();
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim();
+  const bucketName = process.env.S3_BUCKET_NAME?.trim();
+  const publicBaseUrl = process.env.S3_PUBLIC_BASE_URL?.trim();
+
+  if (
+    endpoint &&
+    accessKeyId &&
+    secretAccessKey &&
+    bucketName &&
+    publicBaseUrl
+  ) {
+    return {
+      endpoint,
+      accessKeyId,
+      secretAccessKey,
+      bucketName,
+      publicBaseUrl: publicBaseUrl.replace(/\/+$/, ""),
+    };
+  }
+  return null;
+}
+
+function hasCloudinaryConfig(): boolean {
+  const url = process.env.CLOUDINARY_URL?.trim();
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  return Boolean(url || (cloudName && apiKey && apiSecret));
+}
+
 /**
- * Storage adapter: saves to local ./public/uploads in development.
- * Can be swapped to Cloudflare R2 / AWS S3 when S3_ENDPOINT & S3_BUCKET_NAME are configured.
+ * Safe check that never throws when S3_* or CLOUDINARY_* environment variables are absent.
+ */
+export function isCloudStorageConfigured(): boolean {
+  return Boolean(getS3Config() || hasCloudinaryConfig());
+}
+
+/**
+ * Storage adapter:
+ * - Never throws if S3_* or CLOUDINARY_* environment variables are missing.
+ * - When S3_* variables are configured, uploads via @aws-sdk/client-s3 (PutObjectCommand) with UUID naming.
+ * - In read-only portfolio demo mode (no S3_* or CLOUDINARY_* configured), returns a safe demo-mode
+ *   response pointing to static /demo/ assets without throwing errors or writing to disk.
  */
 export async function saveUploadedFile(file: File): Promise<StoredFileResult> {
   const rule = MIME_MAP[file.type];
   if (!rule) {
-    throw new Error(
-      "Unsupported file type. Allowed: JPEG, PNG, WebP, PDF, MP4, WebM."
-    );
+    return {
+      url: "/demo/hero-apartment.jpg",
+      mimeType: file.type || "application/octet-stream",
+      size: file.size || 0,
+      demoMode: true,
+      disabled: true,
+      message: "Disabled in portfolio demo mode.",
+    };
   }
-  if (file.size > rule.maxBytes) {
+
+  const s3Config = getS3Config();
+  if (!s3Config) {
+    // Missing S3_* / CLOUDINARY_* environment variables -> safe no-op in portfolio demo mode
+    return {
+      url: rule.demoFallbackUrl,
+      mimeType: file.type,
+      size: file.size,
+      demoMode: true,
+      disabled: true,
+      message: "Disabled in portfolio demo mode — using static /demo/ assets.",
+    };
+  }
+
+  if (file.size <= 0 || file.size > rule.maxBytes) {
     const mb = Math.round(rule.maxBytes / (1024 * 1024));
     throw new Error(`File exceeds maximum ${mb} MB limit for ${file.type}.`);
   }
@@ -76,13 +175,29 @@ export async function saveUploadedFile(file: File): Promise<StoredFileResult> {
   }
 
   const safeName = `${crypto.randomUUID()}${rule.ext}`;
-  const uploadDir = path.join(process.cwd(), "public", "uploads");
-  await fs.mkdir(uploadDir, { recursive: true });
-  await fs.writeFile(path.join(uploadDir, safeName), buffer);
+  const client = new S3Client({
+    region: process.env.S3_REGION?.trim() || "auto",
+    endpoint: s3Config.endpoint,
+    credentials: {
+      accessKeyId: s3Config.accessKeyId,
+      secretAccessKey: s3Config.secretAccessKey,
+    },
+  });
+
+  const objectKey = `uploads/${safeName}`;
+  await client.send(
+    new PutObjectCommand({
+      Bucket: s3Config.bucketName,
+      Key: objectKey,
+      Body: buffer,
+      ContentType: file.type,
+    })
+  );
 
   return {
-    url: `/uploads/${safeName}`,
+    url: `${s3Config.publicBaseUrl}/${objectKey}`,
     mimeType: file.type,
     size: file.size,
+    demoMode: false,
   };
 }

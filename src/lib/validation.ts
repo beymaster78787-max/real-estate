@@ -81,7 +81,7 @@ export const siteSettingsSchema = z.object({
   bannerLink: z.string().max(200),
   heroBannerEnabled: z.boolean().default(true),
   heroBannerMediaUrl: z.string().min(1).max(500),
-  heroBannerMobileUrl: z.string().max(500).default("/media/aurelia-crest-exterior.jpg"),
+  heroBannerMobileUrl: z.string().max(500).default("/demo/aurelia-crest-exterior.jpg"),
   heroBannerTitle: z.string().min(2).max(180),
   heroBannerSubtitle: z.string().max(400),
   heroBannerCtaText: z.string().min(1).max(60),
@@ -95,7 +95,7 @@ export const siteSettingsSchema = z.object({
 export const heroBannerPatchSchema = z.object({
   heroBannerEnabled: z.boolean(),
   heroBannerMediaUrl: z.string().min(1).max(500),
-  heroBannerMobileUrl: z.string().max(500).default("/media/aurelia-crest-exterior.jpg"),
+  heroBannerMobileUrl: z.string().max(500).default("/demo/aurelia-crest-exterior.jpg"),
   heroBannerTitle: z.string().min(2).max(180),
   heroBannerSubtitle: z.string().max(400),
   heroBannerCtaText: z.string().min(1).max(60),
@@ -124,18 +124,18 @@ export const propertyCreateSchema = z.object({
   reraNumber: z.string().max(80).optional().nullable(),
   possession: z.string().max(80).optional().nullable(),
   description: z.string().min(10).max(2500),
-  baseMapUrl: z.string().max(500).default("/media/apartment-floorplan.jpg"),
-  heroMediaUrl: z.string().max(500).default("/media/hero-apartment.jpg"),
-  exteriorImageUrl: z.string().max(500).default("/media/apartment-cutaway.jpg"),
+  baseMapUrl: z.string().max(500).default("/demo/apartment-floorplan.jpg"),
+  heroMediaUrl: z.string().max(500).default("/demo/hero-apartment.jpg"),
+  exteriorImageUrl: z.string().max(500).default("/demo/apartment-cutaway.jpg"),
   apartmentCutawayImageUrl: z
     .string()
     .max(500)
-    .default("/media/apartment-cutaway.jpg"),
+    .default("/demo/apartment-cutaway.jpg"),
   landScrollVideoUrl: z.string().max(500).optional().nullable(),
   landOverheadImageUrl: z
     .string()
     .max(500)
-    .default("/media/land-masterplan.jpg"),
+    .default("/demo/land-masterplan.jpg"),
   landGalleryImages: z.array(landGalleryImageSchema).optional(),
   heroVideoUrl: z.string().max(500).optional().nullable(),
   brochureUrl: z.string().max(500).optional().nullable(),
@@ -232,7 +232,7 @@ export const unitRoomCreateSchema = z.object({
     .string()
     .min(1)
     .max(500)
-    .default("/media/land-masterplan.jpg"),
+    .default("/demo/land-masterplan.jpg"),
   xPercent: z.number().min(0).max(100),
   yPercent: z.number().min(0).max(100),
   widthPercent: z.number().min(2).max(60).default(14),
@@ -263,7 +263,7 @@ export const landPlotCreateSchema = z.object({
     .string()
     .min(1)
     .max(500)
-    .default("/media/land-masterplan.jpg"),
+    .default("/demo/land-masterplan.jpg"),
   xPercent: z.number().min(0).max(100),
   yPercent: z.number().min(0).max(100),
   widthPercent: z.number().min(2).max(60).default(11),
@@ -291,7 +291,7 @@ export const hotspotCreateSchema = z.object({
     .string()
     .min(1)
     .max(500)
-    .default("/media/land-masterplan.jpg"),
+    .default("/demo/land-masterplan.jpg"),
   xPercent: z.number().min(0).max(100),
   yPercent: z.number().min(0).max(100),
   widthPercent: z.number().min(2).max(60).default(12),

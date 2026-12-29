@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  editor
+}
+
+enum PropertyType {
+  apartment
+  land
+}
+
+enum AvailabilityStatus {
+  available
+  reserved
+  sold
+}
+
+enum InteractiveTourType {
+  scroll_plot_selection
+  floor_to_room_3d_scroll
+}
+
+enum InquiryStatus {
+  new
+  in_progress
+  follow_up
+  resolved
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String   @default("Executive Administrator")
+  passwordHash String
+  role         UserRole @default(admin)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteSettings {
+  id                  String   @id @default("default")
+  companyName         String   @default("Aurelia Estates")
+  tagline             String   @default("Architectural Residences & Prime Plotted Land")
+  phone               String   @default("+91 98765 43210")
+  whatsapp            String   @default("919876543210")
+  supportEmail        String   @default("concierge@aureliaestates.com")
+  salesHotline        String   @default("+91 80 4123 9000")
+  officeAddress       String   @default("Level 9, Horizon Tower, Outer Ring Road, Bengaluru 560103")
+  workingHours        String   @default("Mon – Sun · 9:30 AM – 7:00 PM IST")
+  socialLinksJson     Json
+  bannerEnabled       Boolean  @default(true)
+  bannerText          String   @default("Private Guided Site Visits & Zero Floor-Rise Charges on Select Residences.")
+  bannerLink          String   @default("/listings")
+  heroBannerEnabled   Boolean  @default(true)
+  heroBannerMediaUrl  String   @default("/demo/hero-apartment.jpg")
+  heroBannerMobileUrl String   @default("/demo/aurelia-crest-exterior.jpg")
+  heroBannerTitle     String   @default("Architectural Sky Residences & Freehold Plotted Estates")
+  heroBannerSubtitle  String   @default("Experience interactive cutaway floor-to-room walkthroughs and high-altitude master land layouts — backed by 100% RERA-verified titles.")
+  heroBannerCtaText   String   @default("Search Properties")
+  heroBannerCtaLink   String   @default("/listings")
+  statProjects        String   @default("28+")
+  statPlotsSold       String   @default("1,420+")
+  statHappyClients    String   @default("100% RERA")
+  contactPageContent  Json
+  updatedAt           DateTime @updatedAt
+}
+
+model Property {
+  id                       String              @id @default(uuid())
+  type                     PropertyType
+  title                    String
+  slug                     String              @unique
+  tagline                  String              @default("")
+  location                 String
+  city                     String              @default("Bengaluru")
+  price                    Float
+  pricePerSqFt             Float               @default(0)
+  dimensions               String
+  areaSqFt                 Float
+  bhk                      Int?
+  facing                   String              @default("East")
+  reraNumber               String?
+  possession               String?
+  description              String
+  baseMapUrl               String              @default("/demo/apartment-floorplan.jpg")
+  heroMediaUrl             String              @default("/demo/hero-apartment.jpg")
+  exteriorImageUrl         String              @default("/demo/apartment-cutaway.jpg")
+  apartmentCutawayImageUrl String              @default("/demo/apartment-cutaway.jpg")
+  landScrollVideoUrl       String?
+  landOverheadImageUrl     String              @default("/demo/land-masterplan.jpg")
+  landGalleryImages        Json                @default("[]")
+  heroVideoUrl             String?
+  brochureUrl              String?
+  interactiveTourEnabled   Boolean             @default(true)
+  interactiveTourType      InteractiveTourType @default(floor_to_room_3d_scroll)
+  interactiveTourUrl       String?
+  isPublished              Boolean             @default(true)
+  status                   AvailabilityStatus  @default(available)
+  featured                 Boolean             @default(true)
+  amenities                Json                @default("[]")
+  landmarks                Json                @default("[]")
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
+  landPlots LandPlot[]
+  floors    ApartmentFloor[]
+  rooms     ApartmentRoom[]
+  inquiries Inquiry[]
+}
+
+model LandPlot {
+  id                 String             @id @default(uuid())
+  propertyId         String
+  property           Property           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  plotNumber         String
+  label              String
+  dimensions         String
+  areaSqFt           Float
+  pricePerSqFt       Float
+  totalPrice         Float
+  facing             String             @default("East")
+  status             AvailabilityStatus @default(available)
+  targetImageUrl     String             @default("/demo/land-masterplan.jpg")
+  xPercent           Float
+  yPercent           Float
+  widthPercent       Float              @default(11)
+  heightPercent      Float              @default(15)
+  scrollTourMediaUrl String             @default("/demo/plot-ground.jpg")
+  scrollTourVideoUrl String?
+  description        String             @default("")
+
+  @@index([propertyId])
+}
+
+model ApartmentFloor {
+  id                     String             @id @default(uuid())
+  propertyId             String
+  property               Property           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  floorNumber            Int
+  label                  String
+  floorBandCoordsJson    Json
+  exteriorBandCoordsJson Json
+  floorPlanImageUrl      String             @default("/demo/apartment-floorplan.jpg")
+  status                 AvailabilityStatus @default(available)
+
+  rooms ApartmentRoom[]
+
+  @@index([propertyId])
+}
+
+model ApartmentRoom {
+  id                    String             @id @default(uuid())
+  floorId               String
+  floor                 ApartmentFloor     @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  propertyId            String
+  property              Property           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unitNumber            String
+  roomName              String
+  dimensions            String
+  areaSqFt              Float
+  price                 Float
+  facing                String             @default("East")
+  status                AvailabilityStatus @default(available)
+  xPercent              Float
+  yPercent              Float
+  widthPercent          Float              @default(14)
+  heightPercent         Float              @default(14)
+  roomHotspotCoordsJson Json
+  scrollTourMediaUrl    String             @default("/demo/room-living.jpg")
+  roomScrollVideoUrl    String?
+  scrollTourVideoUrl    String?
+  externalTourUrl       String?
+  description           String             @default("")
+
+  @@index([floorId])
+  @@index([propertyId])
+}
+
+model Inquiry {
+  id            String        @id @default(uuid())
+  name          String
+  phone         String
+  email         String
+  interestType  String        @default("apartment")
+  propertyId    String?
+  property      Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  propertyTitle String?
+  selectedRef   String?
+  message       String
+  status        InquiryStatus @default(new)
+  adminNotes    String?       @default("")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}

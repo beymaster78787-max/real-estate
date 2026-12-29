@@ -4,7 +4,7 @@ import {
   updateSiteSettings,
   patchHeroBannerSettings,
 } from "@/lib/data-service";
-import { requireAdminSession, sanitizeText } from "@/lib/security";
+import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { siteSettingsSchema, heroBannerPatchSchema } from "@/lib/validation";
 
 export async function GET() {
@@ -13,7 +13,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -81,7 +81,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

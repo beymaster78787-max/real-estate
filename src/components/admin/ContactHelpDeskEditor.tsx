@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import {
   Save,
-  Upload,
   Plus,
   Trash2,
   ArrowUp,
@@ -22,14 +21,13 @@ import {
   ContactFaqItemDTO,
   ContactInterestOptionDTO,
 } from "@/lib/types";
+import { DemoUploadDisabledButton } from "@/components/admin/DemoUploadNotice";
 
 interface ContactHelpDeskEditorProps {
   settings: SiteSettingsDTO;
   setSettings: React.Dispatch<React.SetStateAction<SiteSettingsDTO>>;
   onSave: (e: React.FormEvent) => Promise<void>;
   saving: boolean;
-  uploadingField: string | null;
-  onUploadFile: (file: File, fieldKey: string) => Promise<string | null>;
 }
 
 export function ContactHelpDeskEditor({
@@ -37,8 +35,6 @@ export function ContactHelpDeskEditor({
   setSettings,
   onSave,
   saving,
-  uploadingField,
-  onUploadFile,
 }: ContactHelpDeskEditorProps) {
   const content = settings.contactPageContent;
 
@@ -220,36 +216,19 @@ export function ContactHelpDeskEditor({
 
             <div>
               <label className="block font-semibold text-slate-600 mb-1">
-                Header Banner Image (Upload or URL)
+                Header Banner Image (Static /demo/ URL)
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
+                  placeholder="/demo/hero-apartment.jpg"
                   value={content.heroBannerImageUrl}
                   onChange={(e) =>
                     updateContent({ heroBannerImageUrl: e.target.value })
                   }
                   className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
                 />
-                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F172A] text-white font-bold cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-[#E5B35C]" />
-                  <span>
-                    {uploadingField === "contactBanner"
-                      ? "Uploading..."
-                      : "Swap Banner"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const url = await onUploadFile(f, "contactBanner");
-                      if (url) updateContent({ heroBannerImageUrl: url });
-                    }}
-                  />
-                </label>
+                <DemoUploadDisabledButton />
               </div>
             </div>
           </div>
@@ -260,7 +239,7 @@ export function ContactHelpDeskEditor({
             </p>
             <div className="relative h-36 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200">
               <img
-                src={content.heroBannerImageUrl || "/media/hero-apartment.jpg"}
+                src={content.heroBannerImageUrl || "/demo/hero-apartment.jpg"}
                 alt="Contact Hero Preview"
                 className="w-full h-full object-cover opacity-55"
               />

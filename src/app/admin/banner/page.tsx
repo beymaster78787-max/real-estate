@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/auth";
 
-export default function AdminBannerRedirectPage() {
+export default async function AdminBannerRedirectPage() {
+  const session = await requireAdmin();
+  if (!session) redirect("/admin/login");
   redirect("/admin?tab=BANNER");
 }

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listProperties, createProperty } from "@/lib/data-service";
-import { requireAdminSession, sanitizeText } from "@/lib/security";
+import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { propertyCreateSchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const wantDrafts = searchParams.get("includeDrafts") === "1";
-  const isAdmin = Boolean(requireAdminSession(req));
+  const isAdmin = Boolean(await requireAdmin(req));
 
   const all = await listProperties({ includeDrafts: wantDrafts && isAdmin });
   const type = searchParams.get("type");
@@ -17,7 +17,8 @@ export async function GET(req: NextRequest) {
     if (type && type !== "all" && p.type !== type) return false;
     if (status && status !== "all" && p.status !== status) return false;
     if (q) {
-      const hay = `${p.title} ${p.location} ${p.city} ${p.tagline}`.toLowerCase();
+      const hay =
+        `${p.title} ${p.location} ${p.city} ${p.tagline}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

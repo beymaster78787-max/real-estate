@@ -4,7 +4,7 @@ import {
   updatePropertyFields,
   deleteProperty,
 } from "@/lib/data-service";
-import { requireAdminSession, sanitizeText } from "@/lib/security";
+import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { propertyPatchSchema } from "@/lib/validation";
 
 export async function GET(
@@ -12,7 +12,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const isAdmin = Boolean(requireAdminSession(req));
+  const isAdmin = Boolean(await requireAdmin(req));
   const property = await getPropertyBySlug(id, { includeDrafts: isAdmin });
   if (!property) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 });
@@ -24,7 +24,7 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -65,7 +65,7 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

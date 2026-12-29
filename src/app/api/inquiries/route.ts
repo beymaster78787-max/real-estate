@@ -1,20 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
-import { listInquiries, createInquiry } from "@/lib/data-service";
 import {
-  requireAdminSession,
+  listInquiries,
+  createInquiry,
+  getSiteSettings,
+} from "@/lib/data-service";
+import {
+  requireAdmin,
   checkRateLimit,
   getClientIp,
   sanitizeText,
   verifyTurnstileToken,
-} from "@/lib/security";
+  sendInquiryNotificationEmail,
+} from "@/lib/auth";
 import { inquirySchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const items = await listInquiries();
+  const { searchParams } = new URL(req.url);
+  const items = await listInquiries({
+    status: searchParams.get("status"),
+    q: searchParams.get("q"),
+  });
   return NextResponse.json({ inquiries: items });
 }
 
@@ -23,7 +32,10 @@ export async function POST(req: NextRequest) {
   const rl = checkRateLimit(`inquiry:${ip}`, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: "Too many inquiry requests. Please wait a minute and try again." },
+      {
+        error:
+          "Too many inquiry requests. Please wait a minute and try again.",
+      },
       { status: 429 }
     );
   }
@@ -33,7 +45,10 @@ export async function POST(req: NextRequest) {
     const parsed = inquirySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Please check your details." },
+        {
+          error:
+            parsed.error.issues[0]?.message || "Please check your details.",
+        },
         { status: 400 }
       );
     }
@@ -58,8 +73,23 @@ export async function POST(req: NextRequest) {
       message: sanitizeText(d.message),
     });
 
+    // Optional Resend Help Desk notification
+    const settings = await getSiteSettings();
+    void sendInquiryNotificationEmail({
+      toEmail: settings.supportEmail,
+      name: created.name,
+      phone: created.phone,
+      email: created.email,
+      propertyTitle: created.propertyTitle,
+      selectedRef: created.selectedRef,
+      message: created.message,
+    });
+
     return NextResponse.json({ inquiry: created }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: "Failed to submit inquiry." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to submit inquiry." },
+      { status: 500 }
+    );
   }
 }

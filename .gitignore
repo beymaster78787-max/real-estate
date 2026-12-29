@@ -2,9 +2,9 @@ node_modules/
 .next/
 out/
 .env
-.env.local
-.env.*.local
-public/uploads/*
-!public/uploads/.gitkeep
+.env*.local
+public/uploads/
+!public/demo/
+!public/demo/**
 *.log
 .DS_Store

@@ -1,9 +1,8 @@
 import React from "react";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { getPropertyBySlug } from "@/lib/data-service";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security";
+import { getPropertyBySlug, getSiteSettings } from "@/lib/data-service";
+import { requireAdmin } from "@/lib/auth";
 import { CustomPropertyPageClient } from "@/components/pages/CustomPropertyPageClient";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +30,13 @@ export default async function CustomPropertyPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ plot?: string; floor?: string; room?: string }>;
 }) {
-  const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const cookieStore = await cookies();
-  const session = verifySessionToken(
-    cookieStore.get(SESSION_COOKIE_NAME)?.value
-  );
-  const isAdmin = session?.role === "admin";
+  const [{ slug }, sp, adminSession, settings] = await Promise.all([
+    params,
+    searchParams,
+    requireAdmin(),
+    getSiteSettings(),
+  ]);
+  const isAdmin = Boolean(adminSession);
 
   const property = await getPropertyBySlug(slug, { includeDrafts: isAdmin });
   if (!property) notFound();
@@ -44,6 +44,8 @@ export default async function CustomPropertyPage({
   return (
     <CustomPropertyPageClient
       property={property}
+      whatsappNumber={settings.whatsapp}
+      companyName={settings.companyName}
       initialPlotParam={sp.plot}
       initialFloorParam={sp.floor}
       initialRoomParam={sp.room}

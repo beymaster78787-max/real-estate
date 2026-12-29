@@ -342,40 +342,31 @@ function RoomScrollVideoStep({
   const targetTimeRef = useRef<number>(0);
   const completedOnceRef = useRef<boolean>(false);
 
-  const [blobSrc, setBlobSrc] = useState<string | null>(null);
   const [progressPct, setProgressPct] = useState<number>(0);
 
   const videoUrl =
     room.roomScrollVideoUrl ||
     room.scrollTourVideoUrl ||
     fallbackVideoUrl ||
-    "/media/aurelia-showcase.mp4";
-
-  useEffect(() => {
-    let active = true;
-    let objUrl: string | null = null;
-    fetch(videoUrl)
-      .then((r) => (r.ok ? r.blob() : null))
-      .then((b) => {
-        if (!active || !b) return;
-        objUrl = URL.createObjectURL(b);
-        setBlobSrc(objUrl);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      if (objUrl) URL.revokeObjectURL(objUrl);
-    };
-  }, [videoUrl]);
+    "/demo/aurelia-showcase.mp4";
 
   useEffect(() => {
     let rafId = 0;
     const tick = () => {
       const vid = videoRef.current;
-      if (vid && vid.readyState >= 2 && Number.isFinite(vid.duration) && vid.duration > 0) {
+      if (
+        vid &&
+        vid.readyState >= 1 &&
+        !vid.seeking &&
+        Number.isFinite(vid.duration) &&
+        vid.duration > 0
+      ) {
         const diff = targetTimeRef.current - vid.currentTime;
-        if (Math.abs(diff) > 0.02) {
-          vid.currentTime += diff * 0.28;
+        if (Math.abs(diff) > 0.025) {
+          vid.currentTime = Math.max(
+            0,
+            Math.min(vid.duration - 0.05, vid.currentTime + diff * 0.3)
+          );
         }
       }
       rafId = requestAnimationFrame(tick);
@@ -418,10 +409,10 @@ function RoomScrollVideoStep({
       <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between p-4 sm:p-8">
         <video
           ref={videoRef}
-          src={blobSrc || videoUrl}
+          src={videoUrl}
           muted
           playsInline
-          preload="auto"
+          preload="metadata"
           poster={room.scrollTourMediaUrl}
           className="absolute inset-0 w-full h-full object-cover z-0"
         />

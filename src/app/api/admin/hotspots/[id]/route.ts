@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession, sanitizeText } from "@/lib/security";
+import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { hotspotPatchSchema } from "@/lib/validation";
 import { updateHotspot, deleteHotspot } from "@/lib/data-service";
 
@@ -7,7 +7,7 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -25,13 +25,20 @@ export async function PATCH(
     await updateHotspot(id, {
       ...d,
       ...(d.label ? { label: sanitizeText(d.label) } : {}),
-      ...(d.floorOrPlotNum ? { floorOrPlotNum: sanitizeText(d.floorOrPlotNum) } : {}),
+      ...(d.floorOrPlotNum
+        ? { floorOrPlotNum: sanitizeText(d.floorOrPlotNum) }
+        : {}),
       ...(d.dimensions ? { dimensions: sanitizeText(d.dimensions) } : {}),
-      ...(d.description !== undefined ? { description: sanitizeText(d.description) } : {}),
+      ...(d.description !== undefined
+        ? { description: sanitizeText(d.description) }
+        : {}),
     });
     return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: "Failed to update hotspot" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to update hotspot" },
+      { status: 500 }
+    );
   }
 }
 
@@ -39,7 +46,7 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

@@ -29,7 +29,7 @@ export function FirstPageBanner({
   const router = useRouter();
   const heroRef = useRef<HTMLElement>(null);
 
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(true);
   const [locationQuery, setLocationQuery] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [maxBudgetCr, setMaxBudgetCr] = useState("3.5");
@@ -49,10 +49,10 @@ export function FirstPageBanner({
   const firstApartment = properties.find((p) => p.type === "apartment");
 
   const landTourHref = firstLand
-    ? `/tours/${firstLand.slug}`
+    ? `/properties/${firstLand.slug}/tour`
     : "/listings?type=land";
   const apartmentTourHref = firstApartment
-    ? `/tours/${firstApartment.slug}`
+    ? `/properties/${firstApartment.slug}/tour`
     : "/listings?type=apartment";
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -99,7 +99,7 @@ export function FirstPageBanner({
     );
   }
 
-  const desktopUrl = settings.heroBannerMediaUrl || "/media/hero-apartment.jpg";
+  const desktopUrl = settings.heroBannerMediaUrl || "/demo/hero-apartment.jpg";
   const mobileUrl =
     settings.heroBannerMobileUrl || settings.heroBannerMediaUrl || desktopUrl;
 

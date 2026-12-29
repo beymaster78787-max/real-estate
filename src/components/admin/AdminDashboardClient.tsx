@@ -12,7 +12,6 @@ import {
   Plus,
   Trash2,
   ExternalLink,
-  Upload,
   CheckCircle2,
   Database,
   Headset,
@@ -34,13 +33,14 @@ import {
   InquiryStatus,
   InteractiveTourType,
 } from "@/lib/types";
-import { SessionPayload } from "@/lib/security";
+import { SessionPayload } from "@/lib/auth";
 import {
   formatCurrency,
   inquiryStatusBadge,
   statusColorClasses,
 } from "@/lib/format";
 import { ContactHelpDeskEditor } from "@/components/admin/ContactHelpDeskEditor";
+import { DemoUploadDisabledButton } from "@/components/admin/DemoUploadNotice";
 
 type AdminTab = "OVERVIEW" | "BANNER" | "PROPERTIES" | "INQUIRIES" | "CONTACT";
 
@@ -99,12 +99,12 @@ const DEFAULT_PROP_FORM: PropertyFormState = {
   facing: "East",
   reraNumber: "",
   possession: "Dec 2027",
-  heroMediaUrl: "/media/hero-apartment.jpg",
-  exteriorImageUrl: "/media/apartment-cutaway.jpg",
-  apartmentCutawayImageUrl: "/media/apartment-cutaway.jpg",
-  landScrollVideoUrl: "/media/aurelia-showcase.mp4",
-  landOverheadImageUrl: "/media/land-masterplan.jpg",
-  baseMapUrl: "/media/apartment-floorplan.jpg",
+  heroMediaUrl: "/demo/hero-apartment.jpg",
+  exteriorImageUrl: "/demo/apartment-cutaway.jpg",
+  apartmentCutawayImageUrl: "/demo/apartment-cutaway.jpg",
+  landScrollVideoUrl: "/demo/aurelia-showcase.mp4",
+  landOverheadImageUrl: "/demo/land-masterplan.jpg",
+  baseMapUrl: "/demo/apartment-floorplan.jpg",
   brochureUrl: "",
   interactiveTourEnabled: true,
   interactiveTourType: "floor_to_room_3d_scroll",
@@ -149,7 +149,6 @@ export function AdminDashboardClient({
   const [showPropModal, setShowPropModal] = useState(false);
   const [propForm, setPropForm] =
     useState<PropertyFormState>(DEFAULT_PROP_FORM);
-  const [uploadingField, setUploadingField] = useState<string | null>(null);
 
   const [inquiryFilter, setInquiryFilter] = useState<string>("all");
   const [inquirySearch, setInquirySearch] = useState<string>("");
@@ -163,7 +162,7 @@ export function AdminDashboardClient({
   const refreshData = async () => {
     const [pRes, iRes, sRes] = await Promise.all([
       fetch("/api/properties?includeDrafts=1"),
-      fetch("/api/inquiries"),
+      fetch("/api/admin/inquiries"),
       fetch("/api/settings"),
     ]);
     if (pRes.ok) {
@@ -184,26 +183,6 @@ export function AdminDashboardClient({
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
-  };
-
-  const handleFileUpload = async (
-    file: File,
-    fieldKey: string
-  ): Promise<string | null> => {
-    setUploadingField(fieldKey);
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch("/api/admin/upload", {
-      method: "POST",
-      body: fd,
-    });
-    setUploadingField(null);
-    const data = await res.json();
-    if (!res.ok) {
-      notify(data.error || "Upload failed");
-      return null;
-    }
-    return data.url as string;
   };
 
   const openCreateModal = () => {
@@ -234,7 +213,7 @@ export function AdminDashboardClient({
       apartmentCutawayImageUrl:
         p.apartmentCutawayImageUrl ||
         p.exteriorImageUrl ||
-        "/media/apartment-cutaway.jpg",
+        "/demo/apartment-cutaway.jpg",
       landScrollVideoUrl: p.landScrollVideoUrl || "",
       landOverheadImageUrl: p.landOverheadImageUrl || p.baseMapUrl,
       baseMapUrl: p.baseMapUrl,
@@ -431,7 +410,7 @@ export function AdminDashboardClient({
     status: InquiryStatus,
     adminNotes: string
   ) => {
-    const res = await fetch(`/api/inquiries/${id}`, {
+    const res = await fetch(`/api/admin/inquiries/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status, adminNotes }),
@@ -872,10 +851,11 @@ export function AdminDashboardClient({
                   <label className="block font-bold text-slate-700 mb-1">
                     Desktop Banner Image or Looping Video (.mp4 / .webm)
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
                       required
+                      placeholder="/demo/hero-apartment.jpg"
                       value={settings.heroBannerMediaUrl}
                       onChange={(e) =>
                         setSettings({
@@ -885,25 +865,7 @@ export function AdminDashboardClient({
                       }
                       className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
                     />
-                    <label className="px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                      {uploadingField === "heroDesktop" ? "..." : "Upload"}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const url = await handleFileUpload(f, "heroDesktop");
-                          if (url) {
-                            setSettings({
-                              ...settings,
-                              heroBannerMediaUrl: url,
-                            });
-                          }
-                        }}
-                      />
-                    </label>
+                    <DemoUploadDisabledButton />
                   </div>
                 </div>
 
@@ -911,9 +873,10 @@ export function AdminDashboardClient({
                   <label className="block font-bold text-slate-700 mb-1">
                     Mobile Banner Image or Video
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
+                      placeholder="/demo/aurelia-crest-exterior.jpg"
                       value={settings.heroBannerMobileUrl}
                       onChange={(e) =>
                         setSettings({
@@ -923,25 +886,7 @@ export function AdminDashboardClient({
                       }
                       className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
                     />
-                    <label className="px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                      {uploadingField === "heroMobile" ? "..." : "Upload"}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const url = await handleFileUpload(f, "heroMobile");
-                          if (url) {
-                            setSettings({
-                              ...settings,
-                              heroBannerMobileUrl: url,
-                            });
-                          }
-                        }}
-                      />
-                    </label>
+                    <DemoUploadDisabledButton />
                   </div>
                 </div>
 
@@ -1179,11 +1124,11 @@ export function AdminDashboardClient({
                       </p>
                       <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px]">
                         <Link
-                          href={`/tours/${activeProp.slug}`}
+                          href={`/properties/${activeProp.slug}/tour`}
                           target="_blank"
                           className="inline-flex items-center gap-1 font-bold text-[#0F172A] bg-amber-100/80 px-2 py-0.5 rounded-md hover:bg-amber-200/80 transition"
                         >
-                          Interactive Tour (/tours/{activeProp.slug}){" "}
+                          Interactive Tour (/properties/{activeProp.slug}/tour){" "}
                           <ExternalLink className="w-3 h-3" />
                         </Link>
                         <Link
@@ -1438,8 +1383,6 @@ export function AdminDashboardClient({
               setSettings={setSettings}
               onSave={handleSaveSettings}
               saving={savingSettings}
-              uploadingField={uploadingField}
-              onUploadFile={handleFileUpload}
             />
 
             {/* Incoming Help Desk & Contact Inbox Right Alongside the Full-Page Editor */}
@@ -1684,73 +1627,37 @@ export function AdminDashboardClient({
                 <label className="block font-semibold text-slate-700 mb-1">
                   Cover / Hero Media
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2">
                   <input
                     type="text"
+                    placeholder="/demo/hero-apartment.jpg"
                     value={propForm.heroMediaUrl}
                     onChange={(e) =>
                       setPropForm({ ...propForm, heroMediaUrl: e.target.value })
                     }
-                    className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
                   />
-                  <label className="px-3 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                    {uploadingField === "propHero" ? "..." : "Upload"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        const url = await handleFileUpload(f, "propHero");
-                        if (url) {
-                          setPropForm({
-                            ...propForm,
-                            heroMediaUrl: url,
-                            exteriorImageUrl: url,
-                          });
-                        }
-                      }}
-                    />
-                  </label>
+                  <DemoUploadDisabledButton compact />
                 </div>
               </div>
             </div>
 
-            {/* BROCHURE UPLOAD SECTION (PDF max 10 MB) */}
+            {/* BROCHURE UPLOAD SECTION (PDF) */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
               <label className="block font-bold text-slate-800">
-                Brochure Option (PDF Upload, max 10 MB)
+                Brochure Option (Static /demo/*.pdf Path)
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
-                  placeholder="Upload PDF brochure or paste /media/...pdf URL"
+                  placeholder="/demo/aurelia-brochure.pdf"
                   value={propForm.brochureUrl}
                   onChange={(e) =>
                     setPropForm({ ...propForm, brochureUrl: e.target.value })
                   }
                   className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200"
                 />
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-[#E5B35C]" />
-                  <span>
-                    {uploadingField === "brochure"
-                      ? "Uploading..."
-                      : "Upload PDF"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const url = await handleFileUpload(f, "brochure");
-                      if (url) setPropForm({ ...propForm, brochureUrl: url });
-                    }}
-                  />
-                </label>
+                <DemoUploadDisabledButton />
               </div>
             </div>
 
@@ -1807,10 +1714,10 @@ export function AdminDashboardClient({
                       <label className="block font-semibold text-slate-600 mb-1">
                         Fallback / Primary Tour Video (.mp4/.webm or URL)
                       </label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col gap-2">
                         <input
                           type="text"
-                          placeholder="/media/aurelia-showcase.mp4 or https://..."
+                          placeholder="/demo/aurelia-showcase.mp4 or https://..."
                           value={propForm.interactiveTourUrl}
                           onChange={(e) =>
                             setPropForm({
@@ -1818,27 +1725,9 @@ export function AdminDashboardClient({
                               interactiveTourUrl: e.target.value,
                             })
                           }
-                          className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200"
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200"
                         />
-                        <label className="px-3 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                          {uploadingField === "tourVideo" ? "..." : "Upload"}
-                          <input
-                            type="file"
-                            accept="video/mp4,video/webm"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const f = e.target.files?.[0];
-                              if (!f) return;
-                              const url = await handleFileUpload(f, "tourVideo");
-                              if (url) {
-                                setPropForm({
-                                  ...propForm,
-                                  interactiveTourUrl: url,
-                                });
-                              }
-                            }}
-                          />
-                        </label>
+                        <DemoUploadDisabledButton compact />
                       </div>
                     </div>
                   </div>
@@ -1849,10 +1738,10 @@ export function AdminDashboardClient({
                         <label className="block font-semibold text-slate-700 mb-1">
                           1) Land Scroll-Flyover Video (.mp4)
                         </label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col gap-2">
                           <input
                             type="text"
-                            placeholder="/media/aurelia-showcase.mp4"
+                            placeholder="/demo/aurelia-showcase.mp4"
                             value={propForm.landScrollVideoUrl}
                             onChange={(e) =>
                               setPropForm({
@@ -1860,30 +1749,9 @@ export function AdminDashboardClient({
                                 landScrollVideoUrl: e.target.value,
                               })
                             }
-                            className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200"
                           />
-                          <label className="px-3 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                            {uploadingField === "landScrollVid" ? "..." : "Upload"}
-                            <input
-                              type="file"
-                              accept="video/mp4,video/webm"
-                              className="hidden"
-                              onChange={async (e) => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                const url = await handleFileUpload(
-                                  f,
-                                  "landScrollVid"
-                                );
-                                if (url) {
-                                  setPropForm({
-                                    ...propForm,
-                                    landScrollVideoUrl: url,
-                                  });
-                                }
-                              }}
-                            />
-                          </label>
+                          <DemoUploadDisabledButton compact />
                         </div>
                       </div>
 
@@ -1891,10 +1759,10 @@ export function AdminDashboardClient({
                         <label className="block font-semibold text-slate-700 mb-1">
                           2) Final High-Altitude Overhead Land Image
                         </label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col gap-2">
                           <input
                             type="text"
-                            placeholder="/media/land-masterplan.jpg"
+                            placeholder="/demo/land-masterplan.jpg"
                             value={propForm.landOverheadImageUrl}
                             onChange={(e) =>
                               setPropForm({
@@ -1903,33 +1771,9 @@ export function AdminDashboardClient({
                                 baseMapUrl: e.target.value || propForm.baseMapUrl,
                               })
                             }
-                            className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200"
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200"
                           />
-                          <label className="px-3 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                            {uploadingField === "landOverheadImg"
-                              ? "..."
-                              : "Upload"}
-                            <input
-                              type="file"
-                              accept="image/jpeg,image/png,image/webp"
-                              className="hidden"
-                              onChange={async (e) => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                const url = await handleFileUpload(
-                                  f,
-                                  "landOverheadImg"
-                                );
-                                if (url) {
-                                  setPropForm({
-                                    ...propForm,
-                                    landOverheadImageUrl: url,
-                                    baseMapUrl: url,
-                                  });
-                                }
-                              }}
-                            />
-                          </label>
+                          <DemoUploadDisabledButton compact />
                         </div>
                       </div>
                     </div>
@@ -1938,10 +1782,10 @@ export function AdminDashboardClient({
                       <label className="block font-semibold text-slate-700 mb-1">
                         Full Cutaway Apartment Exterior Image (Step 1 Clickable Floors)
                       </label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
-                          placeholder="/media/apartment-cutaway.jpg"
+                          placeholder="/demo/apartment-cutaway.jpg"
                           value={propForm.apartmentCutawayImageUrl}
                           onChange={(e) =>
                             setPropForm({
@@ -1953,31 +1797,7 @@ export function AdminDashboardClient({
                           }
                           className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200"
                         />
-                        <label className="px-3 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
-                          {uploadingField === "aptCutawayImg"
-                            ? "..."
-                            : "Upload Cutaway"}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const f = e.target.files?.[0];
-                              if (!f) return;
-                              const url = await handleFileUpload(
-                                f,
-                                "aptCutawayImg"
-                              );
-                              if (url) {
-                                setPropForm({
-                                  ...propForm,
-                                  apartmentCutawayImageUrl: url,
-                                  exteriorImageUrl: url,
-                                });
-                              }
-                            }}
-                          />
-                        </label>
+                        <DemoUploadDisabledButton />
                       </div>
                     </div>
                   )}

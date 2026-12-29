@@ -10,24 +10,24 @@ import {
   ContactPageContentDTO,
   AvailabilityStatus,
 } from "./types";
-import { hashPassword } from "./security";
+import { hashPasswordSync } from "./auth";
 
 export const CANVA_DESIGN_URL = "https://canva.link/53evf3m42sf6wmv";
 
 export const MEDIA_PATHS = {
-  heroApartment: "/media/hero-apartment.jpg",
-  apartmentCutaway: "/media/apartment-cutaway.jpg",
-  crestExterior: "/media/aurelia-crest-exterior.jpg",
-  skyPool: "/media/sky-pool-lounge.jpg",
-  floorPlan: "/media/apartment-floorplan.jpg",
-  living: "/media/room-living.jpg",
-  kitchen: "/media/room-kitchen.jpg",
-  bedroom: "/media/room-bedroom.jpg",
-  balcony: "/media/room-balcony.jpg",
-  landMasterplan: "/media/land-masterplan.jpg",
-  plotGround: "/media/plot-ground.jpg",
-  brochurePdf: "/media/aurelia-brochure.pdf",
-  showcaseVideo: "/media/aurelia-showcase.mp4",
+  heroApartment: "/demo/hero-apartment.jpg",
+  apartmentCutaway: "/demo/apartment-cutaway.jpg",
+  crestExterior: "/demo/aurelia-crest-exterior.jpg",
+  skyPool: "/demo/sky-pool-lounge.jpg",
+  floorPlan: "/demo/apartment-floorplan.jpg",
+  living: "/demo/room-living.jpg",
+  kitchen: "/demo/room-kitchen.jpg",
+  bedroom: "/demo/room-bedroom.jpg",
+  balcony: "/demo/room-balcony.jpg",
+  landMasterplan: "/demo/land-masterplan.jpg",
+  plotGround: "/demo/plot-ground.jpg",
+  brochurePdf: "/demo/aurelia-brochure.pdf",
+  showcaseVideo: "/demo/aurelia-showcase.mp4",
 };
 
 export function buildDefaultApartmentFloors(
@@ -526,38 +526,7 @@ export const INITIAL_PROPERTIES: PropertyDTO[] = [
   },
 ];
 
-export const INITIAL_INQUIRIES: InquiryDTO[] = [
-  {
-    id: "inq-1",
-    name: "Ananya Deshmukh",
-    phone: "+91 98450 11223",
-    email: "ananya.d@example.com",
-    interestType: "apartment",
-    propertyId: "prop-horizon-residences",
-    propertyTitle: "Horizon Residences",
-    selectedRef: "Floor 4 — Master Bedroom (Flat 401)",
-    message:
-      "Explored Floor 4 and the Master Bedroom scroll video tour. Would like to schedule an evening site visit.",
-    status: "follow_up",
-    adminNotes: "Confirmed 4:30 PM tour with senior advisor.",
-    createdAt: now,
-  },
-  {
-    id: "inq-2",
-    name: "Rohan Kulkarni",
-    phone: "+91 99001 44556",
-    email: "rohan.k@example.com",
-    interestType: "land",
-    propertyId: "prop-veranda-meadows",
-    propertyTitle: "Veranda Meadows",
-    selectedRef: "Plot P-04 (40' × 60' · North)",
-    message:
-      "Selected Plot P-04 from the overhead land view. Please share legal title dossier.",
-    status: "new",
-    adminNotes: "",
-    createdAt: now,
-  },
-];
+export const INITIAL_INQUIRIES: InquiryDTO[] = [];
 
 export const DEFAULT_CONTACT_PAGE_CONTENT: ContactPageContentDTO = {
   heroTitle: "Precision Architecture Meets Concierge Advisory.",
@@ -648,7 +617,7 @@ export const INITIAL_SETTINGS: SiteSettingsDTO = {
   heroBannerCtaLink: "/listings",
   statProjects: "28+",
   statPlotsSold: "1,420+",
-  statHappyClients: "3,800+",
+  statHappyClients: "100% RERA",
   contactPageContent: DEFAULT_CONTACT_PAGE_CONTENT,
   updatedAt: now,
 };
@@ -674,7 +643,7 @@ export function getInitialAdmin(): AdminAccountRecord {
     id: "admin-default",
     email,
     name: "Executive Administrator",
-    passwordHash: hashPassword(password),
+    passwordHash: hashPasswordSync(password),
     role: "admin",
   };
 }

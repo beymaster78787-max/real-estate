@@ -40,7 +40,7 @@ export function PropertyCard({
 
   const customPageHref = `/properties/${property.slug}`;
   const interactiveTourHref = property.interactiveTourEnabled
-    ? `/tours/${property.slug}`
+    ? `/properties/${property.slug}/tour`
     : customPageHref;
 
   const availableCount =

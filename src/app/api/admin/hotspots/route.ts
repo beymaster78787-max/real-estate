@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession, sanitizeText } from "@/lib/security";
+import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { hotspotCreateSchema } from "@/lib/validation";
 import { createHotspot } from "@/lib/data-service";
 
 export async function POST(req: NextRequest) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -30,6 +30,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ hotspot }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: "Failed to create hotspot" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create hotspot" },
+      { status: 500 }
+    );
   }
 }

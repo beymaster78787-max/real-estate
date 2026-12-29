@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession, sanitizeText } from "@/lib/security";
+import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { inquiryUpdateSchema } from "@/lib/validation";
-import { updateInquiry } from "@/lib/data-service";
+import { updateInquiry, deleteInquiry } from "@/lib/data-service";
 
 export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = requireAdminSession(req);
+  const session = await requireAdmin(req);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -16,7 +16,10 @@ export async function PATCH(
     const body = await req.json();
     const parsed = inquiryUpdateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid inquiry update" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid inquiry update" },
+        { status: 400 }
+      );
     }
     const updated = await updateInquiry(id, {
       status: parsed.data.status,
@@ -27,6 +30,22 @@ export async function PATCH(
     });
     return NextResponse.json({ inquiry: updated });
   } catch {
-    return NextResponse.json({ error: "Failed to update inquiry" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to update inquiry" },
+      { status: 500 }
+    );
   }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await requireAdmin(req);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const { id } = await context.params;
+  await deleteInquiry(id);
+  return NextResponse.json({ ok: true });
 }

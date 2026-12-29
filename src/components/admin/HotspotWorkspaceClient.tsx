@@ -4,7 +4,6 @@ import React, { useState, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Upload,
   Plus,
   Trash2,
   CheckCircle2,
@@ -25,6 +24,7 @@ import {
   AvailabilityStatus,
 } from "@/lib/types";
 import { statusColorClasses, statusDotColor } from "@/lib/format";
+import { DemoUploadDisabledButton } from "@/components/admin/DemoUploadNotice";
 
 export function HotspotWorkspaceClient({
   initialProperties,
@@ -64,7 +64,6 @@ export function HotspotWorkspaceClient({
 
   const [placeMode, setPlaceMode] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [uploading, setUploading] = useState<string | null>(null);
   const canvasBoxRef = useRef<HTMLDivElement>(null);
 
   // Pointer drag/resize state
@@ -104,7 +103,7 @@ export function HotspotWorkspaceClient({
     activeLandImage?.url ||
     activeProp?.landOverheadImageUrl ||
     activeProp?.baseMapUrl ||
-    "/media/land-masterplan.jpg";
+    "/demo/land-masterplan.jpg";
 
   const plotsOnActiveImage: LandPlotItemDTO[] =
     activeProp?.type === "land"
@@ -149,20 +148,6 @@ export function HotspotWorkspaceClient({
       const data = await res.json();
       setProperties(data.properties);
     }
-  };
-
-  const uploadFile = async (file: File, key: string): Promise<string | null> => {
-    setUploading(key);
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-    setUploading(null);
-    const data = await res.json();
-    if (!res.ok) {
-      notify(data.error || "Upload failed");
-      return null;
-    }
-    return data.url as string;
   };
 
   // Click-to-place new Plot, Floor Band, or Room Hotspot
@@ -227,7 +212,7 @@ export function HotspotWorkspaceClient({
             leftPercent: 15,
             widthPercent: 70,
           },
-          floorPlanImageUrl: "/media/apartment-floorplan.jpg",
+          floorPlanImageUrl: "/demo/apartment-floorplan.jpg",
           status: "available",
         }),
       });
@@ -257,7 +242,7 @@ export function HotspotWorkspaceClient({
           yPercent: Math.max(4, Math.min(94, yPct)),
           widthPercent: 14,
           heightPercent: 14,
-          scrollTourMediaUrl: "/media/room-living.jpg",
+          scrollTourMediaUrl: "/demo/room-living.jpg",
           scrollTourVideoUrl: "",
           externalTourUrl: "",
           description: "Interactive room configured for 3D scroll walkthrough.",
@@ -536,11 +521,11 @@ export function HotspotWorkspaceClient({
             {activeProp && (
               <>
                 <Link
-                  href={`/tours/${activeProp.slug}`}
+                  href={`/properties/${activeProp.slug}/tour`}
                   target="_blank"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C8923A] text-slate-950 text-xs font-extrabold"
                 >
-                  Interactive Tour (/tours/{activeProp.slug}){" "}
+                  Interactive Tour (/properties/{activeProp.slug}/tour){" "}
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
                 <Link
@@ -575,48 +560,7 @@ export function HotspotWorkspaceClient({
                   </p>
                 </div>
 
-                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition">
-                  <Plus className="w-3.5 h-3.5 text-[#E5B35C]" />
-                  <span>
-                    {uploading === "addLandPic"
-                      ? "Uploading Picture..."
-                      : "Upload New Plot Picture"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const url = await uploadFile(f, "addLandPic");
-                      if (!url) return;
-                      const newImg: LandGalleryImageDTO = {
-                        id: `land-img-${Date.now().toString(36)}`,
-                        url,
-                        caption: `Plot View ${landImages.length + 1}`,
-                      };
-                      const nextGallery = [...landImages, newImg];
-                      const res = await fetch(
-                        `/api/properties/${activeProp.id}`,
-                        {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            landGalleryImages: nextGallery,
-                          }),
-                        }
-                      );
-                      if (res.ok) {
-                        await reloadProperties();
-                        setSelectedLandImageId(newImg.id);
-                        notify(
-                          "Added new plot picture! Click 'Click-to-Place New Plot Box' to draw plots on it."
-                        );
-                      }
-                    }}
-                  />
-                </label>
+                <DemoUploadDisabledButton />
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -838,80 +782,8 @@ export function HotspotWorkspaceClient({
                     : "Click-to-Place New Room Hotspot"}
                 </button>
 
-                {/* Context-Aware Image Uploader */}
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-[#A97624]" />
-                  <span>
-                    {uploading === "canvasBg"
-                      ? "Uploading..."
-                      : activeProp.type === "land"
-                      ? "Upload Overhead Land Image"
-                      : aptStep === "EXTERIOR_BANDS"
-                      ? "Upload Full Cutaway Apartment Exterior"
-                      : `Upload Floor ${activeFloor?.floorNumber || ""} Layout Image`}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const url = await uploadFile(f, "canvasBg");
-                      if (!url) return;
-
-                      if (activeProp.type === "land") {
-                        const prevUrl = activeLandImageUrl;
-                        const updatedGallery = landImages.map((g, idx) =>
-                          g.id === activeLandImage?.id || (idx === 0 && !activeLandImage)
-                            ? { ...g, url }
-                            : g
-                        );
-                        const isFirst =
-                          !activeLandImage || activeLandImage.id === landImages[0]?.id;
-                        await fetch(`/api/properties/${activeProp.id}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            landGalleryImages: updatedGallery,
-                            ...(isFirst
-                              ? { landOverheadImageUrl: url, baseMapUrl: url }
-                              : {}),
-                          }),
-                        });
-                        // Keep existing plots on this replaced picture bound to the new URL
-                        await Promise.all(
-                          plotsOnActiveImage
-                            .filter((pl) => pl.targetImageUrl === prevUrl)
-                            .map((pl) =>
-                              fetch(`/api/admin/land-plots/${pl.id}`, {
-                                method: "PATCH",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ targetImageUrl: url }),
-                              })
-                            )
-                        );
-                      } else if (aptStep === "EXTERIOR_BANDS") {
-                        await fetch(`/api/properties/${activeProp.id}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            apartmentCutawayImageUrl: url,
-                            exteriorImageUrl: url,
-                          }),
-                        });
-                      } else if (activeFloor) {
-                        await fetch(`/api/admin/floors/${activeFloor.id}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ floorPlanImageUrl: url }),
-                        });
-                      }
-                      await reloadProperties();
-                      notify("Background image updated in PostgreSQL!");
-                    }}
-                  />
-                </label>
+                {/* Upload UI clearly marked disabled in portfolio demo mode */}
+                <DemoUploadDisabledButton />
               </div>
 
               <div
@@ -1279,35 +1151,19 @@ export function HotspotWorkspaceClient({
                       <ImageIcon className="w-3.5 h-3.5 text-[#A97624]" />
                       Ground Preview Photo / Video
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-1.5">
                       <input
                         type="text"
+                        placeholder="/demo/plot-ground.jpg"
                         value={activePlot.scrollTourMediaUrl}
                         onChange={(e) =>
                           updateLocalPlot(activePlot.id, {
                             scrollTourMediaUrl: e.target.value,
                           })
                         }
-                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
                       />
-                      <label className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-semibold cursor-pointer">
-                        {uploading === "plotMedia" ? "..." : "Upload"}
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            const url = await uploadFile(f, "plotMedia");
-                            if (url) {
-                              updateLocalPlot(activePlot.id, {
-                                scrollTourMediaUrl: url,
-                              });
-                            }
-                          }}
-                        />
-                      </label>
+                      <DemoUploadDisabledButton compact />
                     </div>
                   </div>
 
@@ -1548,35 +1404,19 @@ export function HotspotWorkspaceClient({
                         <ImageIcon className="w-3.5 h-3.5 text-[#A97624]" />
                         2D / Panoramic Room Image (3D Scroll Parallax)
                       </label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col gap-1.5">
                         <input
                           type="text"
+                          placeholder="/demo/room-living.jpg"
                           value={activeRoom.scrollTourMediaUrl}
                           onChange={(e) =>
                             updateLocalRoom(activeRoom.id, {
                               scrollTourMediaUrl: e.target.value,
                             })
                           }
-                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
                         />
-                        <label className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-semibold cursor-pointer">
-                          {uploading === "rmImg" ? "..." : "Upload"}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const f = e.target.files?.[0];
-                              if (!f) return;
-                              const url = await uploadFile(f, "rmImg");
-                              if (url) {
-                                updateLocalRoom(activeRoom.id, {
-                                  scrollTourMediaUrl: url,
-                                });
-                              }
-                            }}
-                          />
-                        </label>
+                        <DemoUploadDisabledButton compact />
                       </div>
                     </div>
 
@@ -1585,10 +1425,10 @@ export function HotspotWorkspaceClient({
                         <Video className="w-3.5 h-3.5 text-[#A97624]" />
                         Scroll Walkthrough Video (.mp4/.webm or URL)
                       </label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col gap-1.5">
                         <input
                           type="text"
-                          placeholder="/media/aurelia-showcase.mp4"
+                          placeholder="/demo/aurelia-showcase.mp4"
                           value={
                             activeRoom.roomScrollVideoUrl ||
                             activeRoom.scrollTourVideoUrl ||
@@ -1600,27 +1440,9 @@ export function HotspotWorkspaceClient({
                               scrollTourVideoUrl: e.target.value,
                             })
                           }
-                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
                         />
-                        <label className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-semibold cursor-pointer">
-                          {uploading === "rmVid" ? "..." : "Upload"}
-                          <input
-                            type="file"
-                            accept="video/mp4,video/webm"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const f = e.target.files?.[0];
-                              if (!f) return;
-                              const url = await uploadFile(f, "rmVid");
-                              if (url) {
-                                updateLocalRoom(activeRoom.id, {
-                                  roomScrollVideoUrl: url,
-                                  scrollTourVideoUrl: url,
-                                });
-                              }
-                            }}
-                          />
-                        </label>
+                        <DemoUploadDisabledButton compact />
                       </div>
                     </div>
 

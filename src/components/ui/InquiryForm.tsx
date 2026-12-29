@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { CheckCircle2, Send, Sparkles } from "lucide-react";
 
 import { ContactInterestOptionDTO } from "@/lib/types";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 
 interface InquiryFormProps {
   propertyId?: string;
@@ -33,6 +34,7 @@ export function InquiryForm({
   const [phone, setPhone] = useState("");
   const [interestType, setInterestType] = useState<string>(defaultInterest);
   const [message, setMessage] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +67,7 @@ export function InquiryForm({
           propertyTitle: propertyTitle || null,
           selectedRef: selectedRef || null,
           message,
+          turnstileToken,
         }),
       });
 
@@ -190,6 +193,8 @@ export function InquiryForm({
           className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C8923A]"
         />
       </div>
+
+      <TurnstileWidget onToken={setTurnstileToken} />
 
       <button
         type="submit"

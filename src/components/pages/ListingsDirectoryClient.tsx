@@ -532,7 +532,7 @@ export function ListingsDirectoryClient({
                       <td key={cp.id} className="py-3 px-4">
                         <div className="flex flex-wrap gap-1.5">
                           <Link
-                            href={`/tours/${cp.slug}`}
+                            href={`/properties/${cp.slug}/tour`}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#C8923A] text-slate-950 font-bold hover:bg-[#d9a248] transition"
                           >
                             <Play className="w-3 h-3 fill-current" />

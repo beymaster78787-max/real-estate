@@ -36,6 +36,8 @@ import {
 
 interface CustomPropertyPageClientProps {
   property: PropertyDTO;
+  whatsappNumber?: string;
+  companyName?: string;
   initialPlotParam?: string;
   initialFloorParam?: string;
   initialRoomParam?: string;
@@ -43,6 +45,8 @@ interface CustomPropertyPageClientProps {
 
 export function CustomPropertyPageClient({
   property,
+  whatsappNumber = "919876543210",
+  companyName = "Aurelia Estates",
   initialPlotParam,
   initialFloorParam,
   initialRoomParam,
@@ -192,16 +196,13 @@ export function CustomPropertyPageClient({
     }
   };
 
+  const cleanWhatsapp = whatsappNumber.replace(/\D/g, "");
+  const whatsappConciergeHref = `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
+    `Hello ${companyName}, I am interested in ${property.title} (${selectedRef}). Please share full details and schedule a site visit.`
+  )}`;
+
   const handleWhatsAppShare = () => {
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    const text = `Explore ${property.title} (${property.location}, ${
-      property.city
-    }) — Starting at ${formatCurrency(property.price)}: ${url}`;
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    window.open(whatsappConciergeHref, "_blank", "noopener,noreferrer");
   };
 
   const hasTourSelectionBanner = Boolean(
@@ -244,7 +245,7 @@ export function CustomPropertyPageClient({
             <div className="flex flex-wrap items-center gap-2">
               {property.interactiveTourEnabled && (
                 <Link
-                  href={`/tours/${property.slug}`}
+                  href={`/properties/${property.slug}/tour`}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C8923A] hover:bg-[#d9a248] text-slate-950 text-xs font-extrabold shadow-lg transition"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
@@ -401,7 +402,7 @@ export function CustomPropertyPageClient({
             </div>
 
             <Link
-              href={`/tours/${property.slug}`}
+              href={`/properties/${property.slug}/tour`}
               className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition"
             >
               <Play className="w-3.5 h-3.5 fill-current text-[#E5B35C]" />
@@ -793,7 +794,7 @@ export function CustomPropertyPageClient({
                     </div>
                     {property.interactiveTourEnabled && (
                       <Link
-                        href={`/tours/${property.slug}`}
+                        href={`/properties/${property.slug}/tour`}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C8923A] text-slate-950 text-xs font-extrabold"
                       >
                         <Play className="w-3 h-3 fill-current" />

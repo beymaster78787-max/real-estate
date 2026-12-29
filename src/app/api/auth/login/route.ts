@@ -4,11 +4,11 @@ import { findAdminByEmail } from "@/lib/data-service";
 import {
   verifyPassword,
   signSessionToken,
-  SESSION_COOKIE_NAME,
+  setSessionCookie,
   checkRateLimit,
   getClientIp,
   verifyTurnstileToken,
-} from "@/lib/security";
+} from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -25,7 +25,10 @@ export async function POST(req: NextRequest) {
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid credentials format." },
+        {
+          error:
+            parsed.error.issues[0]?.message || "Invalid credentials format.",
+        },
         { status: 400 }
       );
     }
@@ -39,14 +42,18 @@ export async function POST(req: NextRequest) {
     }
 
     const admin = await findAdminByEmail(parsed.data.email);
-    if (!admin || !verifyPassword(parsed.data.password, admin.passwordHash)) {
+    const validPassword = admin
+      ? await verifyPassword(parsed.data.password, admin.passwordHash)
+      : false;
+
+    if (!admin || !validPassword || admin.role !== "admin") {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
       );
     }
 
-    const token = signSessionToken({
+    const token = await signSessionToken({
       userId: admin.id,
       email: admin.email,
       name: admin.name,
@@ -62,16 +69,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 12,
-    });
-
+    await setSessionCookie(token, res);
     return res;
   } catch {
-    return NextResponse.json({ error: "Unable to process login." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to process login." },
+      { status: 500 }
+    );
   }
 }
