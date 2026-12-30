@@ -13,7 +13,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const property = await getPropertyBySlug(slug, { includeDrafts: true });
+  const property = await getPropertyBySlug(slug, {
+    includeDrafts: Boolean(await requireAdmin()),
+  });
   if (!property) {
     return { title: "Property Not Found" };
   }

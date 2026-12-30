@@ -630,15 +630,13 @@ export interface AdminAccountRecord {
   role: "admin" | "editor";
 }
 
-export function getInitialAdmin(): AdminAccountRecord {
+/** Admin account from environment settings. Without both settings there is no fallback login. */
+export function getInitialAdmin(): AdminAccountRecord | null {
   const email =
-    process.env.ADMIN_BOOTSTRAP_EMAIL ||
-    process.env.ADMIN_EMAIL ||
-    "admin@aureliaestates.com";
+    process.env.ADMIN_BOOTSTRAP_EMAIL?.trim() || process.env.ADMIN_EMAIL?.trim();
   const password =
-    process.env.ADMIN_BOOTSTRAP_PASSWORD ||
-    process.env.ADMIN_PASSWORD ||
-    "ChangeMe@2026!";
+    process.env.ADMIN_BOOTSTRAP_PASSWORD || process.env.ADMIN_PASSWORD;
+  if (!email || !password) return null;
   return {
     id: "admin-default",
     email,

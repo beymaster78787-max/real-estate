@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { LandPlotItemDTO } from "@/lib/types";
 import { formatCurrency, statusLabel } from "@/lib/format";
+import { splitPlotsByMap } from "@/lib/tour3d";
+import { Tour3DLauncher } from "@/components/tours/three/Tour3DLauncher";
 
 export interface LandScrollTourProps {
   propertySlug: string;
@@ -112,9 +114,10 @@ export function LandScrollTour({
     }
   };
 
-  const visiblePlots = plots.some((p) => p.targetImageUrl === overheadImageUrl)
-    ? plots.filter((p) => p.targetImageUrl === overheadImageUrl)
-    : plots;
+  const { onMap: visiblePlots, offMap: otherPlots } = splitPlotsByMap(
+    plots,
+    overheadImageUrl
+  );
 
   return (
     <div ref={trackRef} className="relative h-[300vh] w-full bg-[#040812]">
@@ -150,13 +153,22 @@ export function LandScrollTour({
               {propertyTitle} Custom Page
             </Link>
 
-            <button
-              type="button"
-              onClick={skipToOverhead}
-              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-xs font-bold text-white transition"
-            >
-              Skip to Overhead Plot Map →
-            </button>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {!settledOverhead && plots.length > 0 && (
+                <Tour3DLauncher
+                  propertySlug={propertySlug}
+                  propertyTitle={propertyTitle}
+                  data={{ type: "land", plots, overheadImageUrl }}
+                />
+              )}
+              <button
+                type="button"
+                onClick={skipToOverhead}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-xs font-bold text-white transition"
+              >
+                Skip to Overhead Plot Map →
+              </button>
+            </div>
           </div>
 
           <div className="absolute bottom-10 inset-x-4 sm:inset-x-12 max-w-xl mx-auto text-center space-y-3 text-white">
@@ -224,6 +236,15 @@ export function LandScrollTour({
               className="w-full h-full object-cover"
             />
 
+            {settledOverhead && plots.length > 0 && (
+              <Tour3DLauncher
+                propertySlug={propertySlug}
+                propertyTitle={propertyTitle}
+                data={{ type: "land", plots, overheadImageUrl }}
+                className="absolute top-3 right-3 z-30"
+              />
+            )}
+
             {visiblePlots.map((plot) => {
               const isHovered = hoveredPlot?.id === plot.id;
               const statusColors =
@@ -283,6 +304,24 @@ export function LandScrollTour({
           <div className="text-center text-[11px] text-slate-400 pb-1">
             Click any parcel to open its custom property page with Plot #
             pre-selected
+            {otherPlots.length > 0 && (
+              <>
+                {" · More plots: "}
+                {otherPlots.map((plot, i) => (
+                  <React.Fragment key={plot.id}>
+                    {i > 0 && ", "}
+                    <Link
+                      href={`/properties/${propertySlug}?plot=${encodeURIComponent(
+                        plot.plotNumber
+                      )}`}
+                      className="font-bold text-[#F3CA7E] hover:underline"
+                    >
+                      {plot.plotNumber}
+                    </Link>
+                  </React.Fragment>
+                ))}
+              </>
+            )}
           </div>
         </motion.div>
       </div>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   listInquiries,
   createInquiry,
+  InquiryNotSavedError,
   getSiteSettings,
 } from "@/lib/data-service";
 import {
@@ -86,7 +87,16 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ inquiry: created }, { status: 201 });
-  } catch {
+  } catch (err) {
+    if (err instanceof InquiryNotSavedError) {
+      return NextResponse.json(
+        {
+          error:
+            "We couldn't save your message right now. Please call or WhatsApp us instead.",
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to submit inquiry." },
       { status: 500 }

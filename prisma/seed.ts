@@ -100,7 +100,8 @@ async function main() {
   console.log("Initialized SiteSettings (id: default) with /demo/ assets");
 
   // 3. Seed or refresh portfolio demo properties referencing /demo/<filename> paths
-  for (const prop of INITIAL_PROPERTIES) {
+  const seededAt = Date.now();
+  for (const [index, prop] of INITIAL_PROPERTIES.entries()) {
     const existing = await prisma.property.findUnique({
       where: { slug: prop.slug },
     });
@@ -158,6 +159,8 @@ async function main() {
         isPublished: prop.isPublished,
         status: prop.status,
         featured: prop.featured,
+        // Listings show newest first, so stagger the dates to keep this order.
+        createdAt: new Date(seededAt - index * 1000),
         amenities: prop.amenities as unknown as Prisma.InputJsonValue,
         landmarks: prop.landmarks as unknown as Prisma.InputJsonValue,
         landPlots: {

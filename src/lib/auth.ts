@@ -16,13 +16,15 @@ export interface SessionPayload {
 }
 
 function getJwtSecretBytes(): Uint8Array {
-  const envSecret = process.env.JWT_SECRET?.trim();
+  // SESSION_SECRET is the older name for this setting and is still in use on Vercel.
+  const envSecret =
+    process.env.JWT_SECRET?.trim() || process.env.SESSION_SECRET?.trim();
   if (envSecret && envSecret.length >= 16) {
     return new TextEncoder().encode(envSecret);
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "JWT_SECRET environment variable must be set (minimum 16 characters) in production."
+      "JWT_SECRET (or SESSION_SECRET) environment variable must be set (minimum 16 characters) in production."
     );
   }
   const g = globalThis as unknown as { __devJwtSecret?: Uint8Array };

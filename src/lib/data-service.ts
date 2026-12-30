@@ -44,11 +44,12 @@ interface MemoryStore {
 function getMemoryStore(): MemoryStore {
   const g = globalThis as unknown as { __aureliaPrismaFallbackStore?: MemoryStore };
   if (!g.__aureliaPrismaFallbackStore) {
+    const admin = getInitialAdmin();
     g.__aureliaPrismaFallbackStore = {
       properties: structuredClone(INITIAL_PROPERTIES),
       inquiries: structuredClone(INITIAL_INQUIRIES),
       settings: structuredClone(INITIAL_SETTINGS),
-      admins: [getInitialAdmin()],
+      admins: admin ? [admin] : [],
     };
   }
   return g.__aureliaPrismaFallbackStore;
@@ -1158,6 +1159,8 @@ export async function listInquiries(filters?: {
   });
 }
 
+export class InquiryNotSavedError extends Error {}
+
 export async function createInquiry(input: {
   name: string;
   phone: string;
@@ -1214,9 +1217,14 @@ export async function createInquiry(input: {
         propertyId: created.propertyId,
         createdAt: created.createdAt.toISOString(),
       };
-    } catch {
-      // fallback
+    } catch (err) {
+      console.error("Inquiry could not be saved to the database", err);
     }
+  }
+
+  // Server memory is wiped on restart, so never tell a real customer it was saved.
+  if (process.env.NODE_ENV === "production") {
+    throw new InquiryNotSavedError();
   }
 
   getMemoryStore().inquiries.unshift(record);

@@ -17,6 +17,7 @@ import {
   Maximize2,
 } from "lucide-react";
 import { ApartmentFloorDTO, UnitRoomDTO } from "@/lib/types";
+import { Tour3DLauncher } from "@/components/tours/three/Tour3DLauncher";
 import {
   statusColorClasses,
   statusDotColor,
@@ -131,6 +132,14 @@ export function ApartmentFloorToRoomScrollTour({
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/30 pointer-events-none" />
+              {sortedFloors.length > 0 && (
+                <Tour3DLauncher
+                  propertySlug={propertySlug}
+                  propertyTitle={propertyTitle}
+                  data={{ type: "apartment", floors: sortedFloors }}
+                  className="absolute top-3 right-3 z-30"
+                />
+              )}
 
               {sortedFloors.map((fl) => {
                 const coords =
