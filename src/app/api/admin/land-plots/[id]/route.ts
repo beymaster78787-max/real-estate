@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { landPlotPatchSchema } from "@/lib/validation";
 import { updateLandPlot, deleteLandPlot } from "@/lib/data-service";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function PATCH(
   req: NextRequest,
@@ -32,11 +33,8 @@ export async function PATCH(
         : {}),
     });
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update plot" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to update plot");
   }
 }
 
@@ -49,6 +47,10 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  await deleteLandPlot(id);
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteLandPlot(id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to delete");
+  }
 }

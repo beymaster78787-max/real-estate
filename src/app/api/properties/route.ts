@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { listProperties, createProperty } from "@/lib/data-service";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { propertyCreateSchema } from "@/lib/validation";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -55,10 +56,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ property: created }, { status: 201 });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to create property" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to create property");
   }
 }

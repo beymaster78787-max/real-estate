@@ -11,6 +11,7 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +35,8 @@ export default function AdminLoginPage() {
     } catch {
       setError("Network error while signing in.");
     } finally {
+      setTurnstileToken(null);
+      setAttempt((n) => n + 1);
       setLoading(false);
     }
   };
@@ -99,7 +102,7 @@ export default function AdminLoginPage() {
               />
             </div>
 
-            <TurnstileWidget onToken={setTurnstileToken} />
+            <TurnstileWidget onToken={setTurnstileToken} attempt={attempt} />
 
             <button
               type="submit"

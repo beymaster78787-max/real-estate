@@ -121,7 +121,7 @@ export function LandScrollTour({
 
   return (
     <div ref={trackRef} className="relative h-[300vh] w-full bg-[#040812]">
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#040812] select-none">
+      <div className="sticky top-[var(--site-header-height,4rem)] h-[calc(100vh-var(--site-header-height,4rem))] w-full overflow-hidden bg-[#040812] select-none">
         {/* STAGE 1: SCROLL-SCRUBBED FLYOVER VIDEO */}
         <motion.div
           animate={{
@@ -144,7 +144,7 @@ export function LandScrollTour({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#040812]/85 via-transparent to-[#040812]/55" />
 
-          <div className="absolute top-20 left-4 right-4 sm:left-8 sm:right-8 flex items-center justify-between gap-3">
+          <div className="absolute top-4 left-4 right-4 sm:left-8 sm:right-8 flex items-center justify-between gap-3">
             <Link
               href={`/properties/${propertySlug}`}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950/75 hover:bg-slate-900 backdrop-blur-md border border-white/15 text-xs font-semibold text-white transition"
@@ -201,7 +201,7 @@ export function LandScrollTour({
             settledOverhead ? "pointer-events-auto" : "pointer-events-none"
           }`}
         >
-          <div className="pt-14 flex flex-wrap items-center justify-between gap-3 px-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-2">
             <div className="flex items-center gap-3">
               <button
                 type="button"

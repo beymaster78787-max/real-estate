@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { inquiryUpdateSchema } from "@/lib/validation";
 import { listInquiries, updateInquiry } from "@/lib/data-service";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 const inquiryQuerySchema = z.object({
   status: z
@@ -70,10 +71,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     return NextResponse.json({ inquiry: updated });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update inquiry" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to update inquiry");
   }
 }

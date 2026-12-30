@@ -28,6 +28,10 @@ export const MEDIA_PATHS = {
   plotGround: "/demo/plot-ground.jpg",
   brochurePdf: "/demo/aurelia-brochure.pdf",
   showcaseVideo: "/demo/aurelia-showcase.mp4",
+  livingVideo: "/demo/room-living.mp4",
+  kitchenVideo: "/demo/room-kitchen.mp4",
+  bedroomVideo: "/demo/room-bedroom.mp4",
+  balconyVideo: "/demo/room-balcony.mp4",
 };
 
 export function buildDefaultApartmentFloors(
@@ -78,8 +82,8 @@ export function buildDefaultApartmentFloors(
         heightPercent: 20,
         roomHotspotCoordsJson: { xPercent: 34, yPercent: 48, widthPercent: 18, heightPercent: 20 },
         scrollTourMediaUrl: MEDIA_PATHS.living,
-        roomScrollVideoUrl: MEDIA_PATHS.showcaseVideo,
-        scrollTourVideoUrl: MEDIA_PATHS.showcaseVideo,
+        roomScrollVideoUrl: MEDIA_PATHS.livingVideo,
+        scrollTourVideoUrl: MEDIA_PATHS.livingVideo,
         externalTourUrl: "",
         description:
           "Expansive double-aspect living room with floor-to-ceiling acoustic low-E glass, light oak hardwood flooring, and morning garden light.",
@@ -95,14 +99,14 @@ export function buildDefaultApartmentFloors(
         price: floorPrice,
         facing: "East",
         status: f.status === "sold" ? "sold" : "available",
-        xPercent: 18,
-        yPercent: 22,
+        xPercent: 39,
+        yPercent: 25,
         widthPercent: 15,
         heightPercent: 18,
-        roomHotspotCoordsJson: { xPercent: 18, yPercent: 22, widthPercent: 15, heightPercent: 18 },
+        roomHotspotCoordsJson: { xPercent: 39, yPercent: 25, widthPercent: 15, heightPercent: 18 },
         scrollTourMediaUrl: MEDIA_PATHS.kitchen,
-        roomScrollVideoUrl: MEDIA_PATHS.showcaseVideo,
-        scrollTourVideoUrl: MEDIA_PATHS.showcaseVideo,
+        roomScrollVideoUrl: MEDIA_PATHS.kitchenVideo,
+        scrollTourVideoUrl: MEDIA_PATHS.kitchenVideo,
         externalTourUrl: "",
         description:
           "White quartz waterfall island, matte warm timber cabinetry, brushed brass fixtures, and integrated European appliances.",
@@ -124,8 +128,8 @@ export function buildDefaultApartmentFloors(
         heightPercent: 20,
         roomHotspotCoordsJson: { xPercent: 68, yPercent: 24, widthPercent: 18, heightPercent: 20 },
         scrollTourMediaUrl: MEDIA_PATHS.bedroom,
-        roomScrollVideoUrl: MEDIA_PATHS.showcaseVideo,
-        scrollTourVideoUrl: MEDIA_PATHS.showcaseVideo,
+        roomScrollVideoUrl: MEDIA_PATHS.bedroomVideo,
+        scrollTourVideoUrl: MEDIA_PATHS.bedroomVideo,
         externalTourUrl: "",
         description:
           "Corner master suite featuring fluted timber headboard paneling, walk-in wardrobe alcove, and sheer daylight curtains.",
@@ -147,8 +151,8 @@ export function buildDefaultApartmentFloors(
         heightPercent: 12,
         roomHotspotCoordsJson: { xPercent: 48, yPercent: 80, widthPercent: 26, heightPercent: 12 },
         scrollTourMediaUrl: MEDIA_PATHS.balcony,
-        roomScrollVideoUrl: MEDIA_PATHS.showcaseVideo,
-        scrollTourVideoUrl: MEDIA_PATHS.showcaseVideo,
+        roomScrollVideoUrl: MEDIA_PATHS.balconyVideo,
+        scrollTourVideoUrl: MEDIA_PATHS.balconyVideo,
         externalTourUrl: "",
         description:
           "Cantilevered outdoor deck with frameless laminated glass balustrades, lounge seating, and panoramic tree-canopy views.",

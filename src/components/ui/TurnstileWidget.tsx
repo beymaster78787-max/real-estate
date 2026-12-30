@@ -11,6 +11,7 @@ declare global {
           sitekey: string;
           callback: (token: string) => void;
           "expired-callback"?: () => void;
+          "error-callback"?: () => void;
           theme?: "light" | "dark" | "auto";
         }
       ) => string;
@@ -21,9 +22,11 @@ declare global {
 
 interface TurnstileWidgetProps {
   onToken: (token: string | null) => void;
+  /** Change this after each attempt: a token only works once. */
+  attempt?: number;
 }
 
-export function TurnstileWidget({ onToken }: TurnstileWidgetProps) {
+export function TurnstileWidget({ onToken, attempt = 0 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
 
@@ -41,6 +44,7 @@ export function TurnstileWidget({ onToken }: TurnstileWidgetProps) {
         theme: "dark",
         callback: (token: string) => onToken(token),
         "expired-callback": () => onToken(null),
+        "error-callback": () => onToken(null),
       });
     };
 
@@ -69,7 +73,7 @@ export function TurnstileWidget({ onToken }: TurnstileWidgetProps) {
         window.turnstile.remove(widgetId);
       }
     };
-  }, [siteKey, onToken]);
+  }, [siteKey, onToken, attempt]);
 
   if (!siteKey) return null;
 

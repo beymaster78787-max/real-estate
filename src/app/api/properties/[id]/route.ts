@@ -6,6 +6,7 @@ import {
 } from "@/lib/data-service";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { propertyPatchSchema } from "@/lib/validation";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function GET(
   req: NextRequest,
@@ -56,8 +57,8 @@ export async function PATCH(
         : {}),
     });
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+  } catch (err) {
+    return saveErrorResponse(err, "Update failed");
   }
 }
 
@@ -70,6 +71,10 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  await deleteProperty(id);
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteProperty(id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to delete");
+  }
 }

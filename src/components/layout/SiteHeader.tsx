@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ export function SiteHeader({ settings }: { settings: SiteSettingsDTO }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [favCount, setFavCount] = useState(0);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const syncFavs = () => {
@@ -39,7 +40,23 @@ export function SiteHeader({ settings }: { settings: SiteSettingsDTO }) {
     };
   }, []);
 
-  if (pathname?.startsWith("/admin")) return null;
+  const isAdmin = Boolean(pathname?.startsWith("/admin"));
+
+  // Full-screen tours use this to start below the header, with or without the announcement bar.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() =>
+      document.documentElement.style.setProperty(
+        "--site-header-height",
+        `${el.offsetHeight}px`
+      )
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isAdmin]);
+
+  if (isAdmin) return null;
 
   const navItems = [
     { href: "/", label: "Home" },
@@ -50,7 +67,7 @@ export function SiteHeader({ settings }: { settings: SiteSettingsDTO }) {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full">
+    <header ref={headerRef} className="sticky top-0 z-50 w-full">
       {settings.bannerEnabled && !bannerDismissed && settings.bannerText && (
         <div className="bg-[#0B1220] text-slate-100 border-b border-white/10 px-4 py-2 text-xs sm:text-sm">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">

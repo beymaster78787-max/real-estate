@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { landPlotCreateSchema } from "@/lib/validation";
 import { createLandPlot } from "@/lib/data-service";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function POST(req: NextRequest) {
   const session = await requireAdmin(req);
@@ -27,10 +28,7 @@ export async function POST(req: NextRequest) {
       description: sanitizeText(d.description),
     });
     return NextResponse.json({ plot }, { status: 201 });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to create plot" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to create plot");
   }
 }

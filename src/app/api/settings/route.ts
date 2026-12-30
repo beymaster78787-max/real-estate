@@ -6,6 +6,7 @@ import {
 } from "@/lib/data-service";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { siteSettingsSchema, heroBannerPatchSchema } from "@/lib/validation";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function GET() {
   const settings = await getSiteSettings();
@@ -72,11 +73,8 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json({ settings: updated });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update settings" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to update settings");
   }
 }
 
@@ -105,10 +103,7 @@ export async function PATCH(req: NextRequest) {
     });
 
     return NextResponse.json({ settings: updated });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update hero banner" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to update hero banner");
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +13,7 @@ import {
   Trash2,
   ExternalLink,
   CheckCircle2,
+  AlertTriangle,
   Database,
   Headset,
   Layers,
@@ -34,6 +35,7 @@ import {
   InteractiveTourType,
 } from "@/lib/types";
 import { SessionPayload } from "@/lib/auth";
+import { adminFetch, readSaveError } from "@/lib/admin-request";
 import {
   formatCurrency,
   inquiryStatusBadge,
@@ -139,6 +141,7 @@ export function AdminDashboardClient({
   const [inquiries, setInquiries] = useState<InquiryDTO[]>(initialInquiries);
   const [settings, setSettings] = useState<SiteSettingsDTO>(initialSettings);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastFailed, setToastFailed] = useState(false);
   const [bannerPreviewMode, setBannerPreviewMode] = useState<
     "DESKTOP" | "MOBILE"
   >("DESKTOP");
@@ -154,10 +157,16 @@ export function AdminDashboardClient({
   const [inquirySearch, setInquirySearch] = useState<string>("");
   const [savingSettings, setSavingSettings] = useState(false);
 
-  const notify = (msg: string) => {
+  const notify = (msg: string, failed = false) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+    setToastFailed(failed);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), failed ? 8000 : 3500);
   };
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const notifyFailed = async (res: Response) =>
+    notify(await readSaveError(res), true);
 
   const refreshData = async () => {
     const [pRes, iRes, sRes] = await Promise.all([
@@ -236,7 +245,7 @@ export function AdminDashboardClient({
       .filter(Boolean);
 
     if (propForm.id) {
-      const res = await fetch(`/api/properties/${propForm.id}`, {
+      const res = await adminFetch(`/api/properties/${propForm.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -271,16 +280,12 @@ export function AdminDashboardClient({
           amenities,
         }),
       });
-      if (!res.ok) {
-        const d = await res.json();
-        notify(d.error || "Failed to update property");
-        return;
-      }
+      if (!res.ok) return notifyFailed(res);
       setShowPropModal(false);
       await refreshData();
       notify(`Updated "${propForm.title}"!`);
     } else {
-      const res = await fetch("/api/properties", {
+      const res = await adminFetch("/api/properties", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -318,11 +323,8 @@ export function AdminDashboardClient({
           amenities,
         }),
       });
+      if (!res.ok) return notifyFailed(res);
       const data = await res.json();
-      if (!res.ok) {
-        notify(data.error || "Failed to create property");
-        return;
-      }
       setShowPropModal(false);
       await refreshData();
       setActivePropertyId(data.property.id);
@@ -336,73 +338,68 @@ export function AdminDashboardClient({
 
   const handleTogglePublished = async (p: PropertyDTO) => {
     const nextPub = !p.isPublished;
-    const res = await fetch(`/api/properties/${p.id}`, {
+    const res = await adminFetch(`/api/properties/${p.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isPublished: nextPub }),
     });
-    if (res.ok) {
-      await refreshData();
-      notify(
-        nextPub
-          ? `"${p.title}" is now Published Live!`
-          : `"${p.title}" moved to Draft.`
-      );
-    }
+    if (!res.ok) return notifyFailed(res);
+    await refreshData();
+    notify(
+      nextPub
+        ? `"${p.title}" is now Published Live!`
+        : `"${p.title}" moved to Draft.`
+    );
   };
 
   const handleDeleteProperty = async (id: string, title: string) => {
     if (!window.confirm(`Delete "${title}" and all its floors/plots?`)) return;
-    const res = await fetch(`/api/properties/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      await refreshData();
-      notify(`Deleted ${title}`);
-    }
+    const res = await adminFetch(`/api/properties/${id}`, { method: "DELETE" });
+    if (!res.ok) return notifyFailed(res);
+    await refreshData();
+    notify(`Deleted ${title}`);
   };
 
   const handlePropertyStatus = async (
     id: string,
     status: AvailabilityStatus
   ) => {
-    const res = await fetch(`/api/properties/${id}`, {
+    const res = await adminFetch(`/api/properties/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    if (res.ok) {
-      await refreshData();
-      notify("Updated property availability status");
-    }
+    if (!res.ok) return notifyFailed(res);
+    await refreshData();
+    notify("Updated property availability status");
   };
 
   const handlePlotQuickStatus = async (
     plotId: string,
     status: AvailabilityStatus
   ) => {
-    const res = await fetch(`/api/admin/land-plots/${plotId}`, {
+    const res = await adminFetch(`/api/admin/land-plots/${plotId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    if (res.ok) {
-      await refreshData();
-      notify(`Updated Plot status → ${status}`);
-    }
+    if (!res.ok) return notifyFailed(res);
+    await refreshData();
+    notify(`Updated Plot status → ${status}`);
   };
 
   const handleFloorQuickStatus = async (
     floorId: string,
     status: AvailabilityStatus
   ) => {
-    const res = await fetch(`/api/admin/floors/${floorId}`, {
+    const res = await adminFetch(`/api/admin/floors/${floorId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    if (res.ok) {
-      await refreshData();
-      notify(`Updated Floor status → ${status}`);
-    }
+    if (!res.ok) return notifyFailed(res);
+    await refreshData();
+    notify(`Updated Floor status → ${status}`);
   };
 
   const handleInquiryUpdate = async (
@@ -410,31 +407,27 @@ export function AdminDashboardClient({
     status: InquiryStatus,
     adminNotes: string
   ) => {
-    const res = await fetch(`/api/admin/inquiries/${id}`, {
+    const res = await adminFetch(`/api/admin/inquiries/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status, adminNotes }),
     });
-    if (res.ok) {
-      await refreshData();
-      notify("Saved inquiry status & Help Desk notes");
-    }
+    if (!res.ok) return notifyFailed(res);
+    await refreshData();
+    notify("Saved inquiry status & Help Desk notes");
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingSettings(true);
-    const res = await fetch("/api/settings", {
+    const res = await adminFetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settings),
     });
     setSavingSettings(false);
+    if (!res.ok) return notifyFailed(res);
     const data = await res.json();
-    if (!res.ok) {
-      notify(data.error || "Check your settings fields");
-      return;
-    }
     setSettings(data.settings);
     notify("Saved straight to PostgreSQL site_settings!");
   };
@@ -442,7 +435,7 @@ export function AdminDashboardClient({
   const handleSaveFirstPageBanner = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingSettings(true);
-    const res = await fetch("/api/settings", {
+    const res = await adminFetch("/api/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -456,11 +449,8 @@ export function AdminDashboardClient({
       }),
     });
     setSavingSettings(false);
+    if (!res.ok) return notifyFailed(res);
     const data = await res.json();
-    if (!res.ok) {
-      notify(data.error || "Check banner fields");
-      return;
-    }
     setSettings(data.settings);
     notify("First-Page Banner updated live in PostgreSQL!");
   };
@@ -610,8 +600,12 @@ export function AdminDashboardClient({
       <div className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6 overflow-y-auto">
         {toast && (
           <div className="fixed top-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-950 text-white border border-[#C8923A] shadow-xl text-xs font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{toast}</span>
+            {toastFailed ? (
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            )}
+            <span role="status">{toast}</span>
           </div>
         )}
 

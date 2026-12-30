@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   listInquiries,
   createInquiry,
-  InquiryNotSavedError,
   getSiteSettings,
 } from "@/lib/data-service";
 import {
@@ -14,6 +13,7 @@ import {
   sendInquiryNotificationEmail,
 } from "@/lib/auth";
 import { inquirySchema } from "@/lib/validation";
+import { NotSavedError } from "@/lib/save-errors";
 
 export async function GET(req: NextRequest) {
   const session = await requireAdmin(req);
@@ -54,6 +54,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Real visitors never see this field, so only automated form-fillers complete it.
+    if (parsed.data.extraContact) {
+      return NextResponse.json(
+        { error: "Your message couldn't be sent. Please call or WhatsApp us instead." },
+        { status: 400 }
+      );
+    }
+
     const turnstileOk = await verifyTurnstileToken(parsed.data.turnstileToken);
     if (!turnstileOk) {
       return NextResponse.json(
@@ -88,7 +96,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ inquiry: created }, { status: 201 });
   } catch (err) {
-    if (err instanceof InquiryNotSavedError) {
+    if (err instanceof NotSavedError) {
       return NextResponse.json(
         {
           error:

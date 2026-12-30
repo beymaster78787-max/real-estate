@@ -126,10 +126,12 @@ export function ApartmentFloorToRoomScrollTour({
 
             {/* Edge-to-Edge Full Cutaway Apartment Building Visual */}
             <div className="relative flex-1 my-4 w-full max-w-6xl mx-auto rounded-3xl overflow-hidden border border-white/15 shadow-2xl bg-slate-950 min-h-[480px] sm:min-h-[580px]">
+              {/* Keeps the photo's 16:9 height on wide screens; the photo itself fills whatever is taller. */}
+              <div className="aspect-video" aria-hidden="true" />
               <img
                 src={cutawayImageUrl}
                 alt={`${propertyTitle} Cutaway Building Elevation`}
-                className="w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/30 pointer-events-none" />
               {sortedFloors.length > 0 && (
@@ -276,10 +278,10 @@ export function ApartmentFloorToRoomScrollTour({
                       left: `${coords.xPercent}%`,
                       top: `${coords.yPercent}%`,
                     }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 px-4 py-2 rounded-full border-2 text-xs font-extrabold shadow-2xl transition-transform hover:scale-110 flex items-center gap-2 ${pinColor}`}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full whitespace-nowrap border-2 text-xs font-extrabold shadow-2xl transition-transform hover:scale-110 flex items-center gap-2 ${pinColor}`}
                   >
                     <span>{rm.roomName}</span>
-                    <span className="text-[10px] opacity-85">
+                    <span className="hidden sm:inline text-[10px] opacity-85">
                       ({rm.dimensions})
                     </span>
                   </button>
@@ -415,7 +417,7 @@ function RoomScrollVideoStep({
       ref={trackRef}
       className="relative h-[280vh] w-full bg-[#040812]"
     >
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between p-4 sm:p-8">
+      <div className="sticky top-[var(--site-header-height,4rem)] h-[calc(100vh-var(--site-header-height,4rem))] w-full overflow-hidden flex flex-col justify-between p-4 sm:p-8">
         <video
           ref={videoRef}
           src={videoUrl}
@@ -428,7 +430,7 @@ function RoomScrollVideoStep({
         <div className="absolute inset-0 bg-gradient-to-t from-[#040812]/90 via-transparent to-[#040812]/60 z-10 pointer-events-none" />
 
         {/* Top Bar */}
-        <div className="relative z-20 pt-14 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBackToFloor}

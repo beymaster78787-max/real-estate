@@ -35,6 +35,8 @@ export function InquiryForm({
   const [interestType, setInterestType] = useState<string>(defaultInterest);
   const [message, setMessage] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [extraContact, setExtraContact] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export function InquiryForm({
           propertyTitle: propertyTitle || null,
           selectedRef: selectedRef || null,
           message,
+          extraContact,
           turnstileToken,
         }),
       });
@@ -83,6 +86,8 @@ export function InquiryForm({
     } catch {
       setError("Network error while sending request.");
     } finally {
+      setTurnstileToken(null);
+      setAttempt((n) => n + 1);
       setSubmitting(false);
     }
   };
@@ -194,7 +199,18 @@ export function InquiryForm({
         />
       </div>
 
-      <TurnstileWidget onToken={setTurnstileToken} />
+      <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+        <input
+          type="text"
+          name="extra_contact"
+          tabIndex={-1}
+          autoComplete="off"
+          value={extraContact}
+          onChange={(e) => setExtraContact(e.target.value)}
+        />
+      </div>
+
+      <TurnstileWidget onToken={setTurnstileToken} attempt={attempt} />
 
       <button
         type="submit"

@@ -7,6 +7,7 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
+  AlertTriangle,
   MousePointerClick,
   Video,
   Image as ImageIcon,
@@ -24,6 +25,7 @@ import {
   AvailabilityStatus,
 } from "@/lib/types";
 import { statusColorClasses, statusDotColor } from "@/lib/format";
+import { adminFetch, readSaveError } from "@/lib/admin-request";
 import { DemoUploadDisabledButton } from "@/components/admin/DemoUploadNotice";
 
 export function HotspotWorkspaceClient({
@@ -64,6 +66,7 @@ export function HotspotWorkspaceClient({
 
   const [placeMode, setPlaceMode] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastFailed, setToastFailed] = useState(false);
   const canvasBoxRef = useRef<HTMLDivElement>(null);
 
   // Pointer drag/resize state
@@ -137,13 +140,19 @@ export function HotspotWorkspaceClient({
     activeProp?.landPlots.find((pl) => pl.id === selectedPlotId) ??
     null;
 
-  const notify = (msg: string) => {
+  const notify = (msg: string, failed = false) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+    setToastFailed(failed);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), failed ? 8000 : 3500);
   };
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const notifyFailed = async (res: Response) =>
+    notify(await readSaveError(res), true);
 
   const reloadProperties = async () => {
-    const res = await fetch("/api/properties?includeDrafts=1");
+    const res = await adminFetch("/api/properties?includeDrafts=1");
     if (res.ok) {
       const data = await res.json();
       setProperties(data.properties);
@@ -160,7 +169,7 @@ export function HotspotWorkspaceClient({
     if (activeProp.type === "land") {
       const num = `P-${String(activeProp.landPlots.length + 1).padStart(2, "0")}`;
       const rate = activeProp.pricePerSqFt || 5000;
-      const res = await fetch("/api/admin/land-plots", {
+      const res = await adminFetch("/api/admin/land-plots", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -183,13 +192,12 @@ export function HotspotWorkspaceClient({
           description: "Click-placed freehold plot parcel.",
         }),
       });
+      if (!res.ok) return notifyFailed(res);
       const data = await res.json();
-      if (res.ok) {
-        await reloadProperties();
-        setSelectedPlotId(data.plot.id);
-        setPlaceMode(false);
-        notify(`Placed ${data.plot.label}! Drag to move or resize.`);
-      }
+      await reloadProperties();
+      setSelectedPlotId(data.plot.id);
+      setPlaceMode(false);
+      notify(`Placed ${data.plot.label}! Drag to move or resize.`);
       return;
     }
 
@@ -199,7 +207,7 @@ export function HotspotWorkspaceClient({
           (max, f) => Math.max(max, f.floorNumber),
           0
         ) + 1;
-      const res = await fetch("/api/admin/floors", {
+      const res = await adminFetch("/api/admin/floors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -216,16 +224,15 @@ export function HotspotWorkspaceClient({
           status: "available",
         }),
       });
+      if (!res.ok) return notifyFailed(res);
       const data = await res.json();
-      if (res.ok) {
-        await reloadProperties();
-        setSelectedFloorId(data.floor.id);
-        setPlaceMode(false);
-        notify(`Placed Floor ${nextFlNum} band on exterior!`);
-      }
+      await reloadProperties();
+      setSelectedFloorId(data.floor.id);
+      setPlaceMode(false);
+      notify(`Placed Floor ${nextFlNum} band on exterior!`);
     } else if (activeFloor) {
       const count = activeFloor.rooms.length + 1;
-      const res = await fetch("/api/admin/rooms", {
+      const res = await adminFetch("/api/admin/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -248,13 +255,12 @@ export function HotspotWorkspaceClient({
           description: "Interactive room configured for 3D scroll walkthrough.",
         }),
       });
+      if (!res.ok) return notifyFailed(res);
       const data = await res.json();
-      if (res.ok) {
-        await reloadProperties();
-        setSelectedRoomId(data.room.id);
-        setPlaceMode(false);
-        notify(`Placed ${data.room.roomName} on Floor ${activeFloor.floorNumber}!`);
-      }
+      await reloadProperties();
+      setSelectedRoomId(data.room.id);
+      setPlaceMode(false);
+      notify(`Placed ${data.room.roomName} on Floor ${activeFloor.floorNumber}!`);
     }
   };
 
@@ -377,7 +383,7 @@ export function HotspotWorkspaceClient({
   };
 
   const savePlotToDb = async (pl: LandPlotItemDTO) => {
-    const res = await fetch(`/api/admin/land-plots/${pl.id}`, {
+    const res = await adminFetch(`/api/admin/land-plots/${pl.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -399,15 +405,14 @@ export function HotspotWorkspaceClient({
         description: pl.description,
       }),
     });
-    if (res.ok) {
-      await reloadProperties();
-      notify(`Saved ${pl.label} to PostgreSQL!`);
-    }
+    if (!res.ok) return notifyFailed(res);
+    await reloadProperties();
+    notify(`Saved ${pl.label} to PostgreSQL!`);
   };
 
   const saveFloorToDb = async (fl: ApartmentFloorDTO) => {
     const coords = fl.floorBandCoordsJson || fl.exteriorBandCoordsJson;
-    const res = await fetch(`/api/admin/floors/${fl.id}`, {
+    const res = await adminFetch(`/api/admin/floors/${fl.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -419,15 +424,14 @@ export function HotspotWorkspaceClient({
         status: fl.status,
       }),
     });
-    if (res.ok) {
-      await reloadProperties();
-      notify(`Saved ${fl.label} band to PostgreSQL!`);
-    }
+    if (!res.ok) return notifyFailed(res);
+    await reloadProperties();
+    notify(`Saved ${fl.label} band to PostgreSQL!`);
   };
 
   const saveRoomToDb = async (rm: UnitRoomDTO) => {
     const videoUrl = rm.roomScrollVideoUrl || rm.scrollTourVideoUrl || "";
-    const res = await fetch(`/api/admin/rooms/${rm.id}`, {
+    const res = await adminFetch(`/api/admin/rooms/${rm.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -455,10 +459,9 @@ export function HotspotWorkspaceClient({
         description: rm.description,
       }),
     });
-    if (res.ok) {
-      await reloadProperties();
-      notify(`Saved "${rm.roomName}" scroll walkthrough tour to PostgreSQL!`);
-    }
+    if (!res.ok) return notifyFailed(res);
+    await reloadProperties();
+    notify(`Saved "${rm.roomName}" scroll walkthrough tour to PostgreSQL!`);
   };
 
   return (
@@ -469,8 +472,12 @@ export function HotspotWorkspaceClient({
     >
       {toast && (
         <div className="fixed top-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-950 text-white border border-[#C8923A] shadow-xl text-xs font-semibold">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toast}</span>
+          {toastFailed ? (
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          )}
+          <span role="status">{toast}</span>
         </div>
       )}
 
@@ -628,13 +635,14 @@ export function HotspotWorkspaceClient({
                             const nextGallery = landImages.filter(
                               (g) => g.id !== img.id
                             );
-                            await fetch(`/api/properties/${activeProp.id}`, {
+                            const res = await adminFetch(`/api/properties/${activeProp.id}`, {
                               method: "PATCH",
                               headers: { "Content-Type": "application/json" },
                               body: JSON.stringify({
                                 landGalleryImages: nextGallery,
                               }),
                             });
+                            if (!res.ok) return notifyFailed(res);
                             await reloadProperties();
                             setSelectedLandImageId(nextGallery[0]?.id || "");
                             notify("Removed picture from land gallery");
@@ -683,13 +691,14 @@ export function HotspotWorkspaceClient({
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch(`/api/properties/${activeProp.id}`, {
+                      const res = await adminFetch(`/api/properties/${activeProp.id}`, {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                           landGalleryImages: landImages,
                         }),
                       });
+                      if (!res.ok) return notifyFailed(res);
                       await reloadProperties();
                       notify("Saved picture caption to PostgreSQL!");
                     }}
@@ -1031,9 +1040,10 @@ export function HotspotWorkspaceClient({
                       type="button"
                       onClick={async () => {
                         if (!window.confirm("Delete this plot box?")) return;
-                        await fetch(`/api/admin/land-plots/${activePlot.id}`, {
+                        const res = await adminFetch(`/api/admin/land-plots/${activePlot.id}`, {
                           method: "DELETE",
                         });
+                        if (!res.ok) return notifyFailed(res);
                         await reloadProperties();
                         notify("Plot deleted");
                       }}
@@ -1213,9 +1223,10 @@ export function HotspotWorkspaceClient({
                         onClick={async () => {
                           if (!window.confirm("Delete this floor and its rooms?"))
                             return;
-                          await fetch(`/api/admin/floors/${activeFloor.id}`, {
+                          const res = await adminFetch(`/api/admin/floors/${activeFloor.id}`, {
                             method: "DELETE",
                           });
+                          if (!res.ok) return notifyFailed(res);
                           await reloadProperties();
                           notify("Floor deleted");
                         }}
@@ -1319,9 +1330,10 @@ export function HotspotWorkspaceClient({
                         onClick={async () => {
                           if (!window.confirm("Remove this room hotspot?"))
                             return;
-                          await fetch(`/api/admin/rooms/${activeRoom.id}`, {
+                          const res = await adminFetch(`/api/admin/rooms/${activeRoom.id}`, {
                             method: "DELETE",
                           });
+                          if (!res.ok) return notifyFailed(res);
                           await reloadProperties();
                           notify("Room hotspot removed");
                         }}

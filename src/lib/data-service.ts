@@ -33,6 +33,7 @@ import {
   RoomHotspotCoordsDTO,
 } from "./types";
 import { slugify } from "./format";
+import { assertMemorySavingAllowed, handleWriteError } from "./save-errors";
 
 interface MemoryStore {
   properties: PropertyDTO[];
@@ -557,9 +558,11 @@ export async function createProperty(input: {
         }
       });
       return newProp;
-    } catch {
-      // fall back cleanly to in-memory store in local dev
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   getMemoryStore().properties.unshift(newProp);
@@ -630,9 +633,11 @@ export async function updatePropertyFields(
             : {}),
         },
       });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   const mem = getMemoryStore();
@@ -650,9 +655,11 @@ export async function deleteProperty(id: string): Promise<boolean> {
     try {
       await prisma.property.delete({ where: { id } });
       return true;
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
   const mem = getMemoryStore();
   const prev = mem.properties.length;
@@ -698,9 +705,11 @@ export async function createApartmentFloor(input: {
         },
       });
       return created;
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   const prop = getMemoryStore().properties.find(
@@ -744,9 +753,11 @@ export async function updateApartmentFloor(
             : {}),
         },
       });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   for (const p of getMemoryStore().properties) {
@@ -763,9 +774,11 @@ export async function deleteApartmentFloor(id: string): Promise<boolean> {
   if (prisma) {
     try {
       await prisma.apartmentFloor.delete({ where: { id } });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
   for (const p of getMemoryStore().properties) {
     p.floors = p.floors.filter((f) => f.id !== id);
@@ -853,9 +866,11 @@ export async function createUnitRoom(input: {
         },
       });
       return created;
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   for (const p of getMemoryStore().properties) {
@@ -925,9 +940,11 @@ export async function updateUnitRoom(
             : {}),
         },
       });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   for (const p of getMemoryStore().properties) {
@@ -954,9 +971,11 @@ export async function deleteUnitRoom(id: string): Promise<boolean> {
   if (prisma) {
     try {
       await prisma.apartmentRoom.delete({ where: { id } });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
   for (const p of getMemoryStore().properties) {
     for (const fl of p.floors) {
@@ -1003,9 +1022,11 @@ export async function createLandPlot(
         },
       });
       return created;
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   const prop = getMemoryStore().properties.find(
@@ -1025,9 +1046,11 @@ export async function updateLandPlot(
         where: { id },
         data: patch,
       });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
   for (const p of getMemoryStore().properties) {
     const lp = p.landPlots.find((pl) => pl.id === id);
@@ -1043,9 +1066,11 @@ export async function deleteLandPlot(id: string): Promise<boolean> {
   if (prisma) {
     try {
       await prisma.landPlot.delete({ where: { id } });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
   for (const p of getMemoryStore().properties) {
     p.landPlots = p.landPlots.filter((pl) => pl.id !== id);
@@ -1057,6 +1082,7 @@ export async function deleteLandPlot(id: string): Promise<boolean> {
 export async function createHotspot(
   input: Omit<HotspotDTO, "id"> & { targetImageUrl?: string }
 ): Promise<HotspotDTO> {
+  assertMemorySavingAllowed();
   const { targetImageUrl: _unused, ...rest } = input;
   void _unused;
   const created: HotspotDTO = {
@@ -1078,6 +1104,7 @@ export async function updateHotspot(
     }
   >
 ): Promise<boolean> {
+  assertMemorySavingAllowed();
   const { targetImageUrl: _unused, ...rest } = patch;
   void _unused;
   for (const p of getMemoryStore().properties) {
@@ -1091,6 +1118,7 @@ export async function updateHotspot(
 }
 
 export async function deleteHotspot(id: string): Promise<boolean> {
+  assertMemorySavingAllowed();
   for (const p of getMemoryStore().properties) {
     p.hotspots = p.hotspots.filter((h) => h.id !== id);
   }
@@ -1159,8 +1187,6 @@ export async function listInquiries(filters?: {
   });
 }
 
-export class InquiryNotSavedError extends Error {}
-
 export async function createInquiry(input: {
   name: string;
   phone: string;
@@ -1218,14 +1244,11 @@ export async function createInquiry(input: {
         createdAt: created.createdAt.toISOString(),
       };
     } catch (err) {
-      console.error("Inquiry could not be saved to the database", err);
+      handleWriteError(err);
     }
   }
 
-  // Server memory is wiped on restart, so never tell a real customer it was saved.
-  if (process.env.NODE_ENV === "production") {
-    throw new InquiryNotSavedError();
-  }
+  assertMemorySavingAllowed();
 
   getMemoryStore().inquiries.unshift(record);
   return record;
@@ -1258,9 +1281,11 @@ export async function updateInquiry(
         adminNotes: updated.adminNotes,
         createdAt: updated.createdAt.toISOString(),
       };
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   const item = getMemoryStore().inquiries.find((i) => i.id === id);
@@ -1277,9 +1302,11 @@ export async function deleteInquiry(id: string): Promise<boolean> {
     try {
       await prisma.inquiry.delete({ where: { id } });
       return true;
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
   const mem = getMemoryStore();
   const prev = mem.inquiries.length;
@@ -1288,7 +1315,10 @@ export async function deleteInquiry(id: string): Promise<boolean> {
 }
 
 // --- Site Settings & Hero Banner ---
-export async function getSiteSettings(): Promise<SiteSettingsDTO> {
+/** `forUpdate` refuses to fall back to defaults, which would then overwrite the real settings. */
+export async function getSiteSettings(
+  options: { forUpdate?: boolean } = {}
+): Promise<SiteSettingsDTO> {
   if (prisma) {
     try {
       const row = await prisma.siteSettings.findUnique({
@@ -1334,8 +1364,8 @@ export async function getSiteSettings(): Promise<SiteSettingsDTO> {
           updatedAt: row.updatedAt.toISOString(),
         };
       }
-    } catch {
-      // fallback
+    } catch (err) {
+      if (options.forUpdate) handleWriteError(err);
     }
   }
   const mem = getMemoryStore().settings;
@@ -1353,7 +1383,7 @@ export async function updateSiteSettings(
     contactPageContent?: ContactPageContentDTO;
   }
 ): Promise<SiteSettingsDTO> {
-  const existing = await getSiteSettings();
+  const existing = await getSiteSettings({ forUpdate: true });
   const mergedContact: ContactPageContentDTO = input.contactPageContent
     ? { ...DEFAULT_CONTACT_PAGE_CONTENT, ...input.contactPageContent }
     : existing.contactPageContent;
@@ -1402,9 +1432,11 @@ export async function updateSiteSettings(
           ...prismaPayload,
         },
       });
-    } catch {
-      // fallback
+    } catch (err) {
+      handleWriteError(err);
     }
+  } else {
+    assertMemorySavingAllowed();
   }
 
   getMemoryStore().settings = updated;
@@ -1420,7 +1452,7 @@ export async function patchHeroBannerSettings(patch: {
   heroBannerCtaText: string;
   heroBannerCtaLink: string;
 }): Promise<SiteSettingsDTO> {
-  const current = await getSiteSettings();
+  const current = await getSiteSettings({ forUpdate: true });
   return updateSiteSettings({
     companyName: current.companyName,
     tagline: current.tagline,

@@ -186,6 +186,11 @@ export async function verifyTurnstileToken(
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) return true;
+  if (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()) {
+    // Without the site key no widget is shown, so checking would lock everyone out.
+    console.warn("Turnstile is off: NEXT_PUBLIC_TURNSTILE_SITE_KEY is missing");
+    return true;
+  }
   if (!token) return false;
   try {
     const res = await fetch(

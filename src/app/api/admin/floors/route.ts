@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { floorCreateSchema } from "@/lib/validation";
 import { createApartmentFloor } from "@/lib/data-service";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function POST(req: NextRequest) {
   const session = await requireAdmin(req);
@@ -24,10 +25,7 @@ export async function POST(req: NextRequest) {
       label: sanitizeText(d.label),
     });
     return NextResponse.json({ floor }, { status: 201 });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to create floor" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to create floor");
   }
 }

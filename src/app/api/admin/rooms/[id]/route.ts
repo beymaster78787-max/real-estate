@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, sanitizeText } from "@/lib/auth";
 import { unitRoomPatchSchema } from "@/lib/validation";
 import { updateUnitRoom, deleteUnitRoom } from "@/lib/data-service";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function PATCH(
   req: NextRequest,
@@ -32,11 +33,8 @@ export async function PATCH(
         : {}),
     });
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update room" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to update room");
   }
 }
 
@@ -49,6 +47,10 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  await deleteUnitRoom(id);
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteUnitRoom(id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to delete");
+  }
 }

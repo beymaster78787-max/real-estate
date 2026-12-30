@@ -15,6 +15,7 @@ export const inquirySchema = z.object({
   propertyTitle: z.string().max(160).optional().nullable(),
   selectedRef: z.string().max(160).optional().nullable(),
   message: z.string().min(5, "Please add a brief message").max(1500),
+  extraContact: z.string().max(500).optional(),
   turnstileToken: z.string().optional().nullable(),
 });
 

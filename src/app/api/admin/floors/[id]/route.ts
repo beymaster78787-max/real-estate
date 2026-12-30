@@ -5,6 +5,7 @@ import {
   updateApartmentFloor,
   deleteApartmentFloor,
 } from "@/lib/data-service";
+import { saveErrorResponse } from "@/lib/save-errors";
 
 export async function PATCH(
   req: NextRequest,
@@ -30,11 +31,8 @@ export async function PATCH(
       ...(d.label ? { label: sanitizeText(d.label) } : {}),
     });
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update floor" },
-      { status: 500 }
-    );
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to update floor");
   }
 }
 
@@ -47,6 +45,10 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await context.params;
-  await deleteApartmentFloor(id);
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteApartmentFloor(id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return saveErrorResponse(err, "Failed to delete");
+  }
 }
